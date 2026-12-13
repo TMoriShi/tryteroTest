@@ -322,6 +322,14 @@
       </div>
     </div>
 
+    <!-- 親不在時のリカバリー -->
+    <div id="orphanJudgePanel" class="panel hidden" style="border-color: #ef4444; text-align: center;">
+      <p style="margin: 0 0 10px; font-size: 14px; color: #fca5a5; font-weight: 700;">
+        ⚠️ 今回の親が退出（またはリロード）したため進行できません
+      </p>
+      <button id="recoverLobbyBtn" class="gold" style="width: 100%;">🏠 全員をロビーに戻してやり直す</button>
+    </div>
+
     <!-- 作成フェーズ：親の画面 -->
     <div id="judgeWaitPanel" class="hidden">
       <div class="banner judge-banner">
@@ -393,7 +401,7 @@
       <div class="log" id="logBox" style="height: 160px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.5;"></div>
     </div>
     <footer style="margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted);">
-      最終更新: 2026-12-13 21:24
+      最終更新: 2026-12-13 21:26
     </footer>
   </div>
 
@@ -430,6 +438,8 @@
     const playerListEl = document.getElementById('playerList');
     const roundBadge = document.getElementById('roundBadge');
     const lobbyPanel = document.getElementById('lobbyPanel');
+    const orphanJudgePanel = document.getElementById('orphanJudgePanel');
+    const recoverLobbyBtn = document.getElementById('recoverLobbyBtn');
     const startAsJudgeBtn = document.getElementById('startAsJudgeBtn');
     const startRandomBtn = document.getElementById('startRandomBtn');
     const judgeWaitPanel = document.getElementById('judgeWaitPanel');
@@ -741,6 +751,7 @@
       renderPlayers();
 
       lobbyPanel.classList.add('hidden');
+      orphanJudgePanel.classList.add('hidden');
       judgeWaitPanel.classList.add('hidden');
       writerPanel.classList.add('hidden');
       revealPanel.classList.add('hidden');
@@ -748,6 +759,10 @@
       if (!room) {
         roundBadge.textContent = '未接続';
         return;
+      }
+
+      if (state.phase !== 'lobby' && (!state.judgeId || !players[state.judgeId])) {
+        orphanJudgePanel.classList.remove('hidden');
       }
 
       if (state.phase === 'lobby') {
@@ -953,8 +968,8 @@
         // 自分の名前を全員に中継つきで通知
         emitBus('hello', { name: nameInput.value.trim() || myName });
 
-        // すでにゲーム中なら今の状態を共有（作成中なら手札も配る）
-        if (state.phase !== 'lobby') {
+        // すでにゲーム中で、親がまだ部屋にいる場合のみ今の状態を共有
+        if (state.phase !== 'lobby' && state.judgeId && players[state.judgeId]) {
           if (myPeerId === state.judgeId && state.phase === 'writing' && !state.hands[peerId]) {
             const pool = shuffle(WORD_POOL);
             state.hands[peerId] = pool.slice(0, 6);
@@ -1059,6 +1074,22 @@
       const curIdx = ids.indexOf(state.judgeId);
       const nextJudge = ids[(curIdx + 1) % ids.length];
       startRound(nextJudge, state.round + 1, state.scores);
+    });
+
+    recoverLobbyBtn.addEventListener('click', () => {
+      state = {
+        phase: 'lobby',
+        round: 0,
+        judgeId: null,
+        scores: {},
+        hands: {},
+        proposals: {},
+        revealedIds: [],
+        winnerId: null
+      };
+      emitBus('reset', true);
+      addLog('親不在のためロビーに戻しました');
+      renderUI();
     });
 
     backLobbyBtn.addEventListener('click', () => {
