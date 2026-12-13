@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>たった今考えたプロポーズの言葉を君に捧ぐよ。オンライン</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg: #13111c;
+      --surface: #1e1b2e;
+      --surface-2: #28243d;
+      --border: #3a3456;
+      --text: #f5f3ff;
+      --muted: #a8a2c4;
+      --pink: #f472b6;
+      --pink-dark: #db2777;
+      --gold: #fbbf24;
+      --blue: #60a5fa;
+      --green: #34d399;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      padding: 14px 14px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: radial-gradient(circle at top, #281d3d 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 680px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .back-link {
+      color: #c4b5fd;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(18px, 4.5vw, 24px);
+      text-align: center;
+      line-height: 1.35;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-width: 120px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #4c456e;
+      background: #13111c;
+      color: #fff;
+      font-size: 16px;
+    }
+    button {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      background: var(--pink-dark);
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button:active {
+      transform: scale(0.98);
+      opacity: 0.85;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+    button.secondary {
+      background: #3f3a5c;
+    }
+    button.blue {
+      background: #2563eb;
+    }
+    button.green {
+      background: #059669;
+    }
+    button.gold {
+      background: #d97706;
+    }
+    .status-line {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .player-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .player-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .player-chip.me {
+      border-color: var(--blue);
+    }
+    .player-chip.judge {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.14);
+    }
+    .ring-count {
+      color: var(--gold);
+      font-weight: 800;
+    }
+    .banner {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(244, 114, 182, 0.16), rgba(96, 165, 250, 0.12));
+      border: 1px solid rgba(244, 114, 182, 0.4);
+      margin-bottom: 12px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .banner.judge-banner {
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(244, 114, 182, 0.12));
+      border-color: rgba(251, 191, 36, 0.5);
+    }
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 0 0 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .sentence-box {
+      min-height: 74px;
+      background: #13111c;
+      border: 2px dashed #4c456e;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .sentence-placeholder {
+      color: #6b648b;
+      font-size: 13px;
+    }
+    .preview-text {
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 15px;
+      line-height: 1.6;
+      margin-bottom: 10px;
+      border-left: 4px solid var(--pink);
+    }
+    .card-pool {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .word-card {
+      padding: 9px 13px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      border: 1px solid #524a78;
+      background: #2b2644;
+      color: #fff;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.1s, background 0.15s, opacity 0.15s;
+    }
+    .word-card:active {
+      transform: scale(0.95);
+    }
+    .word-card.basic {
+      background: linear-gradient(180deg, #4a2444, #361b34);
+      border-color: rgba(244, 114, 182, 0.55);
+      color: #fbcfe8;
+    }
+    .word-card.used {
+      opacity: 0.25;
+      pointer-events: none;
+    }
+    .word-card.in-sentence {
+      background: var(--pink-dark);
+      border-color: #f9a8d4;
+      color: #fff;
+    }
+    .word-card.in-sentence.basic {
+      background: #be185d;
+    }
+    .proposal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .proposal-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .proposal-card.revealed {
+      border-color: var(--pink);
+      background: linear-gradient(160deg, rgba(244, 114, 182, 0.12), var(--surface-2));
+    }
+    .proposal-card.winner {
+      border-color: var(--gold);
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.25);
+      background: linear-gradient(160deg, rgba(251, 191, 36, 0.18), var(--surface-2));
+    }
+    .proposal-author {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .proposal-speech {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.6;
+      color: #fff;
+      margin: 6px 0 10px;
+      word-break: break-word;
+    }
+    .log {
+      font-size: 12px;
+      color: var(--muted);
+      background: #100e17;
+      padding: 8px 12px;
+      border-radius: 8px;
+      height: 74px;
+      overflow-y: auto;
+      border: 1px solid #262238;
+    }
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <a class="back-link" href="./index.html">← ゲーム一覧へ戻る</a>
+      <span id="roundBadge" style="font-size: 13px; font-weight: 700; color: var(--gold);">ロビー</span>
+    </div>
+
+    <h1>💍 たった今考えたプロポーズの言葉を君に捧ぐよ。</h1>
+
+    <!-- 接続・部屋パネル -->
+    <div class="panel">
+      <div class="row" style="margin-bottom: 8px;">
+        <input type="text" id="nameInput" placeholder="ニックネーム (例: たろう)" maxlength="12">
+        <input type="text" id="roomInput" placeholder="合言葉 (例: propose123)" value="propose-room">
+        <button id="joinBtn" class="blue">入室</button>
+      </div>
+      <div class="status-line">
+        <span id="connStatus">未接続（名前と合言葉を入れて入室）</span>
+        <span id="peerCountText">参加人数: 0人</span>
+      </div>
+      <div class="player-list" id="playerList"></div>
+    </div>
+
+    <!-- ロビー操作 -->
+    <div id="lobbyPanel" class="panel hidden">
+      <p style="margin: 0 0 12px; font-size: 14px; color: var(--muted); line-height: 1.6;">
+        全員が入室したらゲームを開始しよう！<br>
+        まず1人が<strong>「親（プロポーズを受ける人）」</strong>になり、他の全員がプロポーズを作って告白します。
+      </p>
+      <div class="row">
+        <button id="startAsJudgeBtn" style="flex: 1;">👑 自分が親になって開始</button>
+        <button id="startRandomBtn" class="secondary" style="flex: 1;">🎲 ランダムな親で開始</button>
+      </div>
+    </div>
+
+    <!-- 作成フェーズ：親の画面 -->
+    <div id="judgeWaitPanel" class="hidden">
+      <div class="banner judge-banner">
+        👑 あなたは今回の「親（受ける人）」です！<br>
+        <span style="font-size: 13px; font-weight: 500;">みんながプロポーズを考える間、LINE通話でプレッシャーをかけて待とう</span>
+      </div>
+      <div class="panel">
+        <p class="section-label">みんなの提出状況</p>
+        <div id="submissionStatusList" class="proposal-list" style="margin-bottom: 12px;"></div>
+        <button id="forceRevealBtn" class="gold" style="width: 100%;">発表フェーズへ進む！</button>
+      </div>
+    </div>
+
+    <!-- 作成フェーズ：告白者の画面 -->
+    <div id="writerPanel" class="hidden">
+      <div id="writerBanner" class="banner"></div>
+
+      <div class="panel">
+        <p class="section-label">組み立てたプロポーズ（タップで取り消し）</p>
+        <div class="sentence-box" id="sentenceBox">
+          <span class="sentence-placeholder">下の単語カードをタップして文章を作ろう！</span>
+        </div>
+        <div class="preview-text" id="previewText">「……」</div>
+        <div class="row">
+          <button id="undoBtn" class="secondary">↩ 1つ戻す</button>
+          <button id="resetCardsBtn" class="secondary">🗑 リセット</button>
+          <button id="submitBtn" style="flex: 1;">💌 プロポーズを提出！</button>
+        </div>
+      </div>
+
+      <div id="handPanel" class="panel">
+        <p class="section-label">基本カード（毎回共通）</p>
+        <div class="card-pool" id="basicCardsEl" style="margin-bottom: 14px;"></div>
+
+        <p class="section-label">ランダム単語カード（今回配られた手札）</p>
+        <div class="card-pool" id="randomCardsEl"></div>
+      </div>
+
+      <div id="submittedWaitBox" class="panel hidden" style="text-align: center;">
+        <p style="margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--green);">✅ プロポーズを提出しました！</p>
+        <p style="margin: 0; font-size: 13px; color: var(--muted);">他の人が提出し終わるのを待っています...</p>
+      </div>
+    </div>
+
+    <!-- 発表＆結果フェーズ -->
+    <div id="revealPanel" class="hidden">
+      <div id="revealBanner" class="banner"></div>
+      <div id="proposalCardsContainer" class="proposal-list"></div>
+      <div id="nextRoundControls" class="panel hidden" style="margin-top: 12px;">
+        <div class="row">
+          <button id="nextRoundBtn" class="green" style="flex: 1;">🔄 次のラウンドへ（親を交代）</button>
+          <button id="backLobbyBtn" class="secondary">🏠 スコアリセット</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="log" id="logBox"></div>
+  </div>
+
+  <script type="module">
+    import { joinRoom } from 'https://esm.run/trystero';
+
+    const BASIC_CARDS = ['君を', 'ずっと', '愛してる', '毎日', '幸せにする', '結婚しよう'];
+
+    const WORD_POOL = [
+      '僕と', '私と', '一緒に', '今すぐ', '一生', '死ぬまで', '来世でも', '宇宙の果てまで',
+      '100億円', '全財産', 'ポイントカード', '半額シール', '冷蔵庫のプリン', '唐揚げ',
+      'ラーメンの汁まで', 'タピオカ', '目玉焼き', 'Wi-Fi', '課金', '残業', '終電',
+      '世界一', '銀河一', '誰よりも', '昨日より', 'ずっと前から', '今ここで', 'いきなり',
+      'こっそり', '堂々と', '全力で', 'ガチで', 'マジで', 'ちょっとだけ', 'めちゃくちゃ',
+      '運命の', '奇跡みたいな', '最強の', '最高の', '秘密の', '伝説の', '危険な',
+      '笑顔を', '涙を', '人生を', '未来を', '過去を', '夢を', '愛を', '覚悟を',
+      '手をつないで', '隣で', '2人で', '朝まで', '老後まで', '地球が滅びても',
+      '守りたい', '食べさせて', '見つめて', '信じて', '抱きしめて', '忘れないで',
+      '奪いたい', '養って', 'おんぶして', '許して', 'ついてきて', '目を閉じて',
+      '実は', 'もしよかったら', 'つまり', 'だから', 'なのに', 'でも', 'そして',
+      'きっと', '絶対に', 'たぶん', 'もしかして', 'ついに', 'それな',
+      '天使', '悪魔', '王様', '王子様', 'お姫様', '猫のように', '犬みたいに',
+      '太陽', '月', '星', '花束', '指輪', '約束', '魔法', '勇気', '情熱',
+      'キラキラ', 'ドキドキ', 'ワクワク', 'ニコニコ', 'ラブラブ', 'ボロボロ',
+      '優勝', '革命', '爆発', '大成功', 'ありがとう', 'ごめんね', 'おかえり', 'ただいま',
+      'おやすみ', 'おはよう', '大好き', '大切', '特別', '天才', '本気', '嘘じゃない'
+    ];
+
+    const nameInput = document.getElementById('nameInput');
+    const roomInput = document.getElementById('roomInput');
+    const joinBtn = document.getElementById('joinBtn');
+    const connStatus = document.getElementById('connStatus');
+    const peerCountText = document.getElementById('peerCountText');
+    const playerListEl = document.getElementById('playerList');
+    const roundBadge = document.getElementById('roundBadge');
+    const lobbyPanel = document.getElementById('lobbyPanel');
+    const startAsJudgeBtn = document.getElementById('startAsJudgeBtn');
+    const startRandomBtn = document.getElementById('startRandomBtn');
+    const judgeWaitPanel = document.getElementById('judgeWaitPanel');
+    const submissionStatusList = document.getElementById('submissionStatusList');
+    const forceRevealBtn = document.getElementById('forceRevealBtn');
+    const writerPanel = document.getElementById('writerPanel');
+    const writerBanner = document.getElementById('writerBanner');
+    const sentenceBox = document.getElementById('sentenceBox');
+    const previewText = document.getElementById('previewText');
+    const undoBtn = document.getElementById('undoBtn');
+    const resetCardsBtn = document.getElementById('resetCardsBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const handPanel = document.getElementById('handPanel');
+    const basicCardsEl = document.getElementById('basicCardsEl');
+    const randomCardsEl = document.getElementById('randomCardsEl');
+    const submittedWaitBox = document.getElementById('submittedWaitBox');
+    const revealPanel = document.getElementById('revealPanel');
+    const revealBanner = document.getElementById('revealBanner');
+    const proposalCardsContainer = document.getElementById('proposalCardsContainer');
+    const nextRoundControls = document.getElementById('nextRoundControls');
+    const nextRoundBtn = document.getElementById('nextRoundBtn');
+    const backLobbyBtn = document.getElementById('backLobbyBtn');
+    const logBox = document.getElementById('logBox');
+
+    // デフォルト名を保存・生成
+    const savedName = sessionStorage.getItem('propose_name');
+    nameInput.value = savedName || `プレイヤー${Math.floor(10 + Math.random() * 90)}`;
+
+    let room = null;
+    let myPeerId = null;
+    let actions = null;
+
+    // プレイヤー名とゲーム状態
+    let players = {}; // { [peerId]: { name } }
+    let state = {
+      phase: 'lobby', // 'lobby' | 'writing' | 'reveal' | 'result'
+      round: 0,
+      judgeId: null,
+      scores: {}, // { [peerId]: number }
+      hands: {},  // { [peerId]: string[] }
+      proposals: {}, // { [peerId]: { cards: string[], text: string } }
+      revealedIds: [],
+      winnerId: null
+    };
+
+    // 自分の手札作成中の状態
+    let selectedCards = []; // { id, text, isBasic }
+    let hasSubmitted = false;
+
+    function addLog(msg) {
+      const div = document.createElement('div');
+      const time = new Date().toLocaleTimeString('ja-JP', { hour12: false });
+      div.textContent = `[${time}] ${msg}`;
+      logBox.prepend(div);
+    }
+
+    function getPlayerName(pid) {
+      return players[pid]?.name || `ゲスト(${pid.slice(0, 4)})`;
+    }
+
+    function shuffle(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function dealHands(playerIds, judgeId) {
+      const pool = shuffle(WORD_POOL);
+      const hands = {};
+      let idx = 0;
+      for (const pid of playerIds) {
+        if (pid === judgeId) continue;
+        const hand = [];
+        for (let k = 0; k < 6; k++) {
+          hand.push(pool[idx % pool.length]);
+          idx++;
+        }
+        hands[pid] = hand;
+      }
+      return hands;
+    }
+
+    function getSortedPlayerIds() {
+      return Object.keys(players).sort();
+    }
+
+    function renderPlayers() {
+      const ids = getSortedPlayerIds();
+      peerCountText.textContent = `参加人数: ${ids.length}人`;
+      playerListEl.innerHTML = '';
+      for (const pid of ids) {
+        const chip = document.createElement('span');
+        chip.className = 'player-chip';
+        if (pid === myPeerId) chip.classList.add('me');
+        if (pid === state.judgeId) chip.classList.add('judge');
+
+        const score = state.scores[pid] || 0;
+        const crown = pid === state.judgeId ? '👑 ' : '';
+        const meTag = pid === myPeerId ? ' (あなた)' : '';
+        chip.textContent = `${crown}${getPlayerName(pid)}${meTag} `;
+
+        const ring = document.createElement('span');
+        ring.className = 'ring-count';
+        ring.textContent = `💍${score}`;
+        chip.appendChild(ring);
+        playerListEl.appendChild(chip);
+      }
+    }
+
+    function renderSentenceBuilder() {
+      sentenceBox.innerHTML = '';
+      if (selectedCards.length === 0) {
+        const ph = document.createElement('span');
+        ph.className = 'sentence-placeholder';
+        ph.textContent = '下の単語カードをタップして文章を作ろう！';
+        sentenceBox.appendChild(ph);
+        previewText.textContent = '「……」';
+      } else {
+        selectedCards.forEach((item, index) => {
+          const el = document.createElement('button');
+          el.type = 'button';
+          el.className = `word-card in-sentence${item.isBasic ? ' basic' : ''}`;
+          el.textContent = item.text;
+          el.title = 'タップして取り消し';
+          el.addEventListener('click', () => {
+            if (hasSubmitted) return;
+            selectedCards.splice(index, 1);
+            renderSentenceBuilder();
+            renderHand();
+          });
+          sentenceBox.appendChild(el);
+        });
+        const text = selectedCards.map(c => c.text).join(' ');
+        previewText.textContent = `「${text}」`;
+      }
+    }
+
+    function renderHand() {
+      const usedIds = new Set(selectedCards.map(c => c.id));
+      basicCardsEl.innerHTML = '';
+      BASIC_CARDS.forEach((word, i) => {
+        const id = `basic-${i}`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `word-card basic${usedIds.has(id) ? ' used' : ''}`;
+        btn.textContent = word;
+        btn.addEventListener('click', () => {
+          if (hasSubmitted || usedIds.has(id)) return;
+          selectedCards.push({ id, text: word, isBasic: true });
+          renderSentenceBuilder();
+          renderHand();
+        });
+        basicCardsEl.appendChild(btn);
+      });
+
+      randomCardsEl.innerHTML = '';
+      const myHand = state.hands[myPeerId] || [];
+      myHand.forEach((word, i) => {
+        const id = `rand-${i}`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `word-card${usedIds.has(id) ? ' used' : ''}`;
+        btn.textContent = word;
+        btn.addEventListener('click', () => {
+          if (hasSubmitted || usedIds.has(id)) return;
+          selectedCards.push({ id, text: word, isBasic: false });
+          renderSentenceBuilder();
+          renderHand();
+        });
+        randomCardsEl.appendChild(btn);
+      });
+    }
+
+    function renderSubmissionStatus() {
+      submissionStatusList.innerHTML = '';
+      const proposers = getSortedPlayerIds().filter(pid => pid !== state.judgeId);
+      for (const pid of proposers) {
+        const row = document.createElement('div');
+        row.className = 'proposal-card';
+        const done = Boolean(state.proposals[pid]);
+        row.textContent = `${done ? '✅' : '✍️'} ${getPlayerName(pid)}：${done ? '提出完了！' : '考え中...'}`;
+        submissionStatusList.appendChild(row);
+      }
+    }
+
+    function renderRevealOrResult() {
+      const isJudge = myPeerId === state.judgeId;
+      const proposers = Object.keys(state.proposals);
+
+      if (state.phase === 'reveal') {
+        revealBanner.textContent = isJudge
+          ? '👀 プロポーズを1つずつめくって、一番グッときた人を選ぼう！'
+          : `💓 ${getPlayerName(state.judgeId)} さんがプロポーズをめくっています...`;
+      } else {
+        revealBanner.textContent = `🎉 ${getPlayerName(state.winnerId)} さんのプロポーズが選ばれました！💍+1`;
+      }
+
+      proposalCardsContainer.innerHTML = '';
+      if (proposers.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'proposal-card';
+        empty.textContent = '提出されたプロポーズがありませんでした。';
+        proposalCardsContainer.appendChild(empty);
+      }
+
+      for (const pid of proposers) {
+        const prop = state.proposals[pid];
+        const isRevealed = state.revealedIds.includes(pid) || state.phase === 'result';
+        const isWinner = state.phase === 'result' && state.winnerId === pid;
+
+        const card = document.createElement('div');
+        card.className = `proposal-card${isRevealed ? ' revealed' : ''}${isWinner ? ' winner' : ''}`;
+
+        const author = document.createElement('div');
+        author.className = 'proposal-author';
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = `${isWinner ? '💍✨ ' : '💌 '}${getPlayerName(pid)} のプロポーズ`;
+        author.appendChild(nameSpan);
+        card.appendChild(author);
+
+        if (isRevealed) {
+          const speech = document.createElement('div');
+          speech.className = 'proposal-speech';
+          speech.textContent = `「${prop.text}」`;
+          card.appendChild(speech);
+
+          if (state.phase === 'reveal' && isJudge) {
+            const pickBtn = document.createElement('button');
+            pickBtn.textContent = '💍 この人と結婚する！';
+            pickBtn.style.width = '100%';
+            pickBtn.addEventListener('click', () => chooseWinner(pid));
+            card.appendChild(pickBtn);
+          }
+        } else {
+          const hiddenMsg = document.createElement('div');
+          hiddenMsg.style.cssText = 'color: var(--muted); font-size: 14px; margin: 6px 0 10px;';
+          hiddenMsg.textContent = '（まだ伏せられています）';
+          card.appendChild(hiddenMsg);
+
+          if (isJudge) {
+            const openBtn = document.createElement('button');
+            openBtn.className = 'blue';
+            openBtn.textContent = '👀 このプロポーズを開く！';
+            openBtn.style.width = '100%';
+            openBtn.addEventListener('click', () => revealProposal(pid));
+            card.appendChild(openBtn);
+          }
+        }
+
+        proposalCardsContainer.appendChild(card);
+      }
+
+      if (state.phase === 'result') {
+        nextRoundControls.classList.remove('hidden');
+      } else {
+        nextRoundControls.classList.add('hidden');
+      }
+    }
+
+    function renderUI() {
+      renderPlayers();
+
+      lobbyPanel.classList.add('hidden');
+      judgeWaitPanel.classList.add('hidden');
+      writerPanel.classList.add('hidden');
+      revealPanel.classList.add('hidden');
+
+      if (!room) {
+        roundBadge.textContent = '未接続';
+        return;
+      }
+
+      if (state.phase === 'lobby') {
+        roundBadge.textContent = 'ロビー';
+        lobbyPanel.classList.remove('hidden');
+        const enough = getSortedPlayerIds().length >= 2;
+        startAsJudgeBtn.disabled = !enough;
+        startRandomBtn.disabled = !enough;
+      } else if (state.phase === 'writing') {
+        roundBadge.textContent = `ラウンド ${state.round}`;
+        if (myPeerId === state.judgeId) {
+          judgeWaitPanel.classList.remove('hidden');
+          renderSubmissionStatus();
+        } else {
+          writerPanel.classList.remove('hidden');
+          writerBanner.textContent = `💌 ${getPlayerName(state.judgeId)} さんへのプロポーズを考えよう！`;
+          if (hasSubmitted) {
+            handPanel.classList.add('hidden');
+            submittedWaitBox.classList.remove('hidden');
+            undoBtn.disabled = true;
+            resetCardsBtn.disabled = true;
+            submitBtn.disabled = true;
+          } else {
+            handPanel.classList.remove('hidden');
+            submittedWaitBox.classList.add('hidden');
+            undoBtn.disabled = false;
+            resetCardsBtn.disabled = false;
+            submitBtn.disabled = false;
+            renderSentenceBuilder();
+            renderHand();
+          }
+        }
+      } else if (state.phase === 'reveal' || state.phase === 'result') {
+        roundBadge.textContent = `ラウンド ${state.round}`;
+        revealPanel.classList.remove('hidden');
+        renderRevealOrResult();
+      }
+    }
+
+    function startRound(judgeId, roundNum, scoresObj) {
+      const playerIds = getSortedPlayerIds();
+      if (playerIds.length < 2) {
+        return alert('2人以上そろうと開始できます！');
+      }
+      const hands = dealHands(playerIds, judgeId);
+      const payload = {
+        round: roundNum,
+        judgeId,
+        hands,
+        scores: scoresObj
+      };
+      applyRoundStart(payload);
+      actions.roundStart.send(payload);
+    }
+
+    function applyRoundStart(payload) {
+      state.phase = 'writing';
+      state.round = payload.round;
+      state.judgeId = payload.judgeId;
+      state.hands = payload.hands || {};
+      state.scores = payload.scores || state.scores;
+      state.proposals = {};
+      state.revealedIds = [];
+      state.winnerId = null;
+
+      selectedCards = [];
+      hasSubmitted = false;
+      addLog(`ラウンド ${state.round} 開始！（親: ${getPlayerName(state.judgeId)}）`);
+      renderUI();
+    }
+
+    function maybeAutoReveal() {
+      const proposers = getSortedPlayerIds().filter(pid => pid !== state.judgeId);
+      const allDone = proposers.length > 0 && proposers.every(pid => Boolean(state.proposals[pid]));
+      if (allDone && state.phase === 'writing') {
+        state.phase = 'reveal';
+        addLog('全員のプロポーズが揃いました！発表タイム！');
+        renderUI();
+      }
+    }
+
+    function revealProposal(targetPeerId) {
+      if (!state.revealedIds.includes(targetPeerId)) {
+        state.revealedIds.push(targetPeerId);
+        actions.reveal.send({ targetPeerId });
+        renderUI();
+      }
+    }
+
+    function chooseWinner(winnerId) {
+      const nextScores = { ...state.scores };
+      nextScores[winnerId] = (nextScores[winnerId] || 0) + 1;
+      const payload = { winnerId, scores: nextScores };
+      applyWinner(payload);
+      actions.winner.send(payload);
+    }
+
+    function applyWinner(payload) {
+      state.phase = 'result';
+      state.winnerId = payload.winnerId;
+      state.scores = payload.scores;
+      addLog(`💍 ${getPlayerName(payload.winnerId)} さんが選ばれました！`);
+      renderUI();
+    }
+
+    joinBtn.addEventListener('click', async () => {
+      const roomId = roomInput.value.trim();
+      const myName = nameInput.value.trim() || '名無しの恋人';
+      if (!roomId) return alert('合言葉を入力してください');
+      sessionStorage.setItem('propose_name', myName);
+
+      if (room) {
+        await room.leave();
+      }
+
+      players = {};
+      state = {
+        phase: 'lobby',
+        round: 0,
+        judgeId: null,
+        scores: {},
+        hands: {},
+        proposals: {},
+        revealedIds: [],
+        winnerId: null
+      };
+
+      connStatus.textContent = `「${roomId}」に接続中...`;
+      addLog(`部屋「${roomId}」に入室しました`);
+
+      room = joinRoom({ appId: 'tattaima-propose-online-v1', identity: 'none' }, roomId);
+      const self = await room.getSelf();
+      myPeerId = self.peerId;
+      players[myPeerId] = { name: myName };
+      connStatus.textContent = `入室中 (${roomId})`;
+
+      const hello = room.makeAction('hello');
+      const roundStart = room.makeAction('roundStart');
+      const submit = room.makeAction('submit');
+      const phaseReveal = room.makeAction('phaseReveal');
+      const reveal = room.makeAction('reveal');
+      const winner = room.makeAction('winner');
+      const sync = room.makeAction('sync');
+      const reset = room.makeAction('reset');
+      actions = { hello, roundStart, submit, phaseReveal, reveal, winner, sync, reset };
+
+      room.onPeerJoin(({ peerId }) => {
+        if (!players[peerId]) {
+          players[peerId] = { name: `ゲスト(${peerId.slice(0, 4)})` };
+        }
+        hello.send({ name: nameInput.value.trim() || myName }, { target: peerId });
+
+        // すでにゲーム中なら今の状態を共有
+        if (state.phase !== 'lobby') {
+          sync.send({ state, players }, { target: peerId });
+        }
+        addLog(`友達が参加しました (${peerId.slice(0, 6)}...)`);
+        renderUI();
+      });
+
+      room.onPeerLeave(({ peerId }) => {
+        const leftName = getPlayerName(peerId);
+        delete players[peerId];
+        addLog(`${leftName} が退出しました`);
+        renderUI();
+      });
+
+      room.onError((err) => {
+        addLog(`接続エラー: ${err.code} (${err.message})`);
+      });
+
+      hello.onMessage((data, { peerId }) => {
+        players[peerId] = { name: data.name };
+        renderUI();
+      });
+
+      roundStart.onMessage((payload) => {
+        applyRoundStart(payload);
+      });
+
+      submit.onMessage((data, { peerId }) => {
+        state.proposals[peerId] = data;
+        addLog(`${getPlayerName(peerId)} がプロポーズを提出しました`);
+        maybeAutoReveal();
+        renderUI();
+      });
+
+      phaseReveal.onMessage(() => {
+        if (state.phase === 'writing') {
+          state.phase = 'reveal';
+          renderUI();
+        }
+      });
+
+      reveal.onMessage(({ targetPeerId }) => {
+        if (!state.revealedIds.includes(targetPeerId)) {
+          state.revealedIds.push(targetPeerId);
+        }
+        addLog(`${getPlayerName(targetPeerId)} のプロポーズが公開されました！`);
+        renderUI();
+      });
+
+      winner.onMessage((payload) => {
+        applyWinner(payload);
+      });
+
+      sync.onMessage((data) => {
+        if (data.players) {
+          for (const [pid, info] of Object.entries(data.players)) {
+            if (pid !== myPeerId) players[pid] = info;
+          }
+        }
+        if (state.phase === 'lobby' && data.state && data.state.phase !== 'lobby') {
+          state = data.state;
+          addLog('進行中のゲームに同期しました');
+        }
+        renderUI();
+      });
+
+      reset.onMessage(() => {
+        state = {
+          phase: 'lobby',
+          round: 0,
+          judgeId: null,
+          scores: {},
+          hands: {},
+          proposals: {},
+          revealedIds: [],
+          winnerId: null
+        };
+        addLog('ロビーに戻りました');
+        renderUI();
+      });
+
+      renderUI();
+    });
+
+    startAsJudgeBtn.addEventListener('click', () => {
+      startRound(myPeerId, 1, {});
+    });
+
+    startRandomBtn.addEventListener('click', () => {
+      const ids = getSortedPlayerIds();
+      const randomJudge = ids[Math.floor(Math.random() * ids.length)];
+      startRound(randomJudge, 1, {});
+    });
+
+    undoBtn.addEventListener('click', () => {
+      if (hasSubmitted || selectedCards.length === 0) return;
+      selectedCards.pop();
+      renderSentenceBuilder();
+      renderHand();
+    });
+
+    resetCardsBtn.addEventListener('click', () => {
+      if (hasSubmitted) return;
+      selectedCards = [];
+      renderSentenceBuilder();
+      renderHand();
+    });
+
+    submitBtn.addEventListener('click', () => {
+      if (hasSubmitted) return;
+      if (selectedCards.length === 0) {
+        return alert('少なくとも1枚はカードを選んでね！');
+      }
+      const text = selectedCards.map(c => c.text).join(' ');
+      const payload = { cards: selectedCards.map(c => c.text), text };
+      hasSubmitted = true;
+      state.proposals[myPeerId] = payload;
+      actions.submit.send(payload);
+      addLog('プロポーズを提出しました！');
+      maybeAutoReveal();
+      renderUI();
+    });
+
+    forceRevealBtn.addEventListener('click', () => {
+      state.phase = 'reveal';
+      actions.phaseReveal.send(true);
+      renderUI();
+    });
+
+    nextRoundBtn.addEventListener('click', () => {
+      const ids = getSortedPlayerIds();
+      if (ids.length < 2) return alert('2人以上必要です');
+      const curIdx = ids.indexOf(state.judgeId);
+      const nextJudge = ids[(curIdx + 1) % ids.length];
+      startRound(nextJudge, state.round + 1, state.scores);
+    });
+
+    backLobbyBtn.addEventListener('click', () => {
+      state = {
+        phase: 'lobby',
+        round: 0,
+        judgeId: null,
+        scores: {},
+        hands: {},
+        proposals: {},
+        revealedIds: [],
+        winnerId: null
+      };
+      actions.reset.send(true);
+      renderUI();
+    });
+
+    renderUI();
+  </script>
+</body>
+</html>
