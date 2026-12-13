@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>神経衰弱 - アソビ大全</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 14px 12px 40px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container { width: 100%; max-width: 500px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    a.back { color: #93c5fd; text-decoration: none; font-size: 14px; font-weight: 700; }
+    h1 { margin: 0 0 12px; font-size: 22px; text-align: center; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input[type="text"] {
+      flex: 1;
+      min-width: 110px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 16px;
+    }
+    button {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: none;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button.green { background: #059669; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .chip.active-turn {
+      border-color: #fbbf24;
+      background: rgba(251, 191, 36, 0.14);
+    }
+    .status-banner {
+      text-align: center;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 10px;
+      border-radius: 10px;
+      background: #0f172a;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .card {
+      aspect-ratio: 3 / 4;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #1d4ed8, #1e3a8a);
+      border: 2px solid #3b82f6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(24px, 7vw, 34px);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.15s;
+    }
+    .card:active { transform: scale(0.96); }
+    .card.open {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+      cursor: default;
+    }
+    .card.matched {
+      background: #064e3b;
+      border-color: #10b981;
+      opacity: 0.65;
+      cursor: default;
+    }
+    .log {
+      font-size: 12px;
+      color: var(--muted);
+      background: #0b1120;
+      padding: 8px 10px;
+      border-radius: 8px;
+      height: 70px;
+      overflow-y: auto;
+      margin-top: 10px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <a class="back" href="./index.html">← アソビ大全へ戻る</a>
+      <span id="roomStateBadge" style="font-size: 12px; color: var(--muted);">未接続</span>
+    </div>
+    <h1>🃏 神経衰弱（2〜4人）</h1>
+
+    <div class="panel">
+      <div class="row">
+        <input type="text" id="nameInput" placeholder="名前" maxlength="12">
+        <input type="text" id="roomInput" placeholder="合言葉" value="memory-room">
+        <button id="joinBtn">入室</button>
+      </div>
+      <div class="chips" id="playerChips"></div>
+      <div id="startRow" class="row hidden" style="margin-top: 10px;">
+        <button id="startBtn" class="green" style="width: 100%;">🃏 ゲーム開始（20枚 / 10ペア）</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="status-banner" id="turnBanner">入室して2人以上揃ったら開始できます</div>
+      <div class="grid" id="gridEl"></div>
+      <div id="rematchRow" class="row hidden" style="margin-top: 10px;">
+        <button id="rematchBtn" class="green" style="width: 100%;">🔄 もう1回遊ぶ！</button>
+      </div>
+    </div>
+
+    <div class="log" id="logBox"></div>
+    <footer style="margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted);">
+      最終更新: 2026-12-13 22:35
+    </footer>
+  </div>
+
+  <script type="module">
+    import { createP2PClient } from './p2p.js';
+
+    const SYMBOLS = ['🍎', '🍌', '🍇', '🍉', '🍓', '🍒', '🍑', '🍍', '🥝', '🥑'];
+    const nameInput = document.getElementById('nameInput');
+    const roomInput = document.getElementById('roomInput');
+    const joinBtn = document.getElementById('joinBtn');
+    const roomStateBadge = document.getElementById('roomStateBadge');
+    const playerChips = document.getElementById('playerChips');
+    const startRow = document.getElementById('startRow');
+    const startBtn = document.getElementById('startBtn');
+    const turnBanner = document.getElementById('turnBanner');
+    const gridEl = document.getElementById('gridEl');
+    const rematchRow = document.getElementById('rematchRow');
+    const rematchBtn = document.getElementById('rematchBtn');
+    const logBox = document.getElementById('logBox');
+
+    nameInput.value = sessionStorage.getItem('asobi_name') || `プレイヤー${Math.floor(10 + Math.random() * 90)}`;
+
+    let lockFlip = false;
+    let game = {
+      started: false,
+      cards: [], // { symbol, matchedBy }
+      openIndices: [],
+      order: [],
+      turnIdx: 0,
+      scores: {},
+      finished: false
+    };
+
+    function addLog(msg) {
+      const div = document.createElement('div');
+      const time = new Date().toLocaleTimeString('ja-JP', { hour12: false });
+      div.textContent = `[${time}] ${msg}`;
+      logBox.prepend(div);
+    }
+
+    function createDeck() {
+      const arr = [...SYMBOLS, ...SYMBOLS].map(symbol => ({ symbol, matchedBy: null }));
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    const p2p = createP2PClient({
+      appId: 'asobi-memory-v1',
+      onLog: addLog,
+      onPlayersChange: renderAll,
+      onSyncRequest: () => (game.started ? { game } : null),
+      onSyncReceive: (data) => {
+        if (data.game && !game.started) {
+          game = data.game;
+          addLog('進行中のゲームに同期しました');
+          renderAll();
+        }
+      },
+      onEvent: (type, from, payload) => {
+        if (type === 'start') {
+          lockFlip = false;
+          game = payload;
+          addLog('ゲーム開始！');
+          renderAll();
+        } else if (type === 'flip') {
+          applyFlip(payload.index, false);
+        }
+      }
+    });
+
+    function applyFlip(index, emit) {
+      if (!game.started || game.finished || lockFlip) return;
+      const card = game.cards[index];
+      if (!card || card.matchedBy || game.openIndices.includes(index)) return;
+
+      game.openIndices.push(index);
+      if (emit) p2p.emit('flip', { index });
+      renderAll();
+
+      if (game.openIndices.length === 2) {
+        lockFlip = true;
+        const [i1, i2] = game.openIndices;
+        const c1 = game.cards[i1], c2 = game.cards[i2];
+        const currentPid = game.order[game.turnIdx];
+
+        setTimeout(() => {
+          if (c1.symbol === c2.symbol) {
+            c1.matchedBy = currentPid;
+            c2.matchedBy = currentPid;
+            game.scores[currentPid] = (game.scores[currentPid] || 0) + 1;
+            addLog(`${p2p.getPlayerName(currentPid)} が ${c1.symbol} を揃えました！`);
+            if (game.cards.every(c => c.matchedBy)) {
+              game.finished = true;
+              addLog('全ペア揃いました！ゲーム終了！');
+            }
+          } else {
+            game.turnIdx = (game.turnIdx + 1) % game.order.length;
+          }
+          game.openIndices = [];
+          lockFlip = false;
+          renderAll();
+        }, 900);
+      }
+    }
+
+    function renderAll() {
+      const myId = p2p.getMyPeerId();
+      const ids = p2p.getSortedIds();
+      const currentPid = game.started ? game.order[game.turnIdx] : null;
+
+      playerChips.innerHTML = '';
+      for (const pid of ids) {
+        const chip = document.createElement('span');
+        chip.className = 'chip' + (pid === currentPid && !game.finished ? ' active-turn' : '');
+        const score = game.scores[pid] || 0;
+        chip.textContent = `${pid === currentPid && !game.finished ? '👉 ' : ''}${p2p.getPlayerName(pid)}${pid === myId ? ' (あなた)' : ''} [${score}ペア]`;
+        if (pid !== myId) {
+          const x = document.createElement('button');
+          x.textContent = '×';
+          x.style.cssText = 'padding:0 5px;font-size:11px;background:#334155;';
+          x.onclick = () => p2p.removePlayer(pid);
+          chip.appendChild(x);
+        }
+        playerChips.appendChild(chip);
+      }
+
+      if (!myId) {
+        startRow.classList.add('hidden');
+      } else if (!game.started) {
+        startRow.classList.toggle('hidden', ids.length < 2);
+        turnBanner.textContent = ids.length < 2 ? '友達の入室を待っています...' : '「ゲーム開始」を押してください！';
+      } else {
+        startRow.classList.add('hidden');
+      }
+
+      const isMyTurn = game.started && !game.finished && currentPid === myId && !lockFlip;
+      if (game.started) {
+        if (game.finished) {
+          const maxScore = Math.max(...Object.values(game.scores), 0);
+          const winners = game.order.filter(pid => (game.scores[pid] || 0) === maxScore).map(pid => p2p.getPlayerName(pid));
+          turnBanner.textContent = `🏆 優勝: ${winners.join(' & ')} (${maxScore}ペア)！`;
+        } else {
+          turnBanner.textContent = currentPid === myId
+            ? '✨ あなたの番です！2枚めくろう'
+            : `🤔 ${p2p.getPlayerName(currentPid)} が考えています...`;
+        }
+      }
+
+      rematchRow.classList.toggle('hidden', !(game.started && game.finished));
+
+      gridEl.innerHTML = '';
+      game.cards.forEach((card, idx) => {
+        const el = document.createElement('div');
+        const isOpen = game.openIndices.includes(idx);
+        const isMatched = Boolean(card.matchedBy);
+        el.className = 'card' + (isMatched ? ' matched' : isOpen ? ' open' : '');
+        el.textContent = (isOpen || isMatched) ? card.symbol : '❓';
+        if (isMyTurn && !isOpen && !isMatched) {
+          el.onclick = () => applyFlip(idx, true);
+        }
+        gridEl.appendChild(el);
+      });
+    }
+
+    function startNewGame() {
+      const ids = p2p.getSortedIds();
+      if (ids.length < 2) return;
+      const scores = {};
+      ids.forEach(id => { scores[id] = 0; });
+      game = {
+        started: true,
+        cards: createDeck(),
+        openIndices: [],
+        order: ids,
+        turnIdx: 0,
+        scores,
+        finished: false
+      };
+      lockFlip = false;
+      p2p.emit('start', game);
+      addLog('ゲーム開始！');
+      renderAll();
+    }
+
+    joinBtn.onclick = async () => {
+      const roomId = roomInput.value.trim();
+      const name = nameInput.value.trim() || 'プレイヤー';
+      if (!roomId) return alert('合言葉を入力してください');
+      sessionStorage.setItem('asobi_name', name);
+      roomStateBadge.textContent = `入室中: ${roomId}`;
+      await p2p.join(roomId, name);
+      addLog(`部屋「${roomId}」に入室しました`);
+      renderAll();
+    };
+
+    startBtn.onclick = startNewGame;
+    rematchBtn.onclick = startNewGame;
+
+    renderAll();
+  </script>
+</body>
+</html>

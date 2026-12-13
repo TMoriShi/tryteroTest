@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>P2P パーティーゲーム集</title>
+  <title>アソビ大全 - サーバーレス P2P ゲーム集</title>
   <link rel="icon" href="data:,">
   <style>
     :root {
@@ -15,10 +15,10 @@
       --muted: #9ca3af;
       --accent-pink: #f472b6;
       --accent-blue: #60a5fa;
+      --accent-green: #34d399;
+      --accent-gold: #fbbf24;
     }
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 24px 16px 48px;
@@ -32,13 +32,13 @@
     }
     header {
       width: 100%;
-      max-width: 760px;
+      max-width: 920px;
       text-align: center;
-      margin-bottom: 28px;
+      margin-bottom: 26px;
     }
     h1 {
       margin: 0 0 8px;
-      font-size: clamp(22px, 5vw, 30px);
+      font-size: clamp(22px, 5vw, 32px);
       letter-spacing: 0.02em;
     }
     .subtitle {
@@ -49,9 +49,9 @@
     }
     .grid {
       width: 100%;
-      max-width: 760px;
+      max-width: 920px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
       gap: 16px;
     }
     .card {
@@ -61,7 +61,7 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 20px;
+      padding: 18px;
       text-decoration: none;
       color: inherit;
       transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
@@ -75,36 +75,16 @@
       border-color: rgba(244, 114, 182, 0.45);
       background: linear-gradient(160deg, rgba(244, 114, 182, 0.12), var(--surface) 55%);
     }
-    .card.featured:hover {
-      border-color: var(--accent-pink);
-    }
-    .card.coming-soon {
-      border-style: dashed;
-      opacity: 0.6;
-      pointer-events: none;
-    }
+    .card.featured:hover { border-color: var(--accent-pink); }
     .card-top {
       display: flex;
       align-items: flex-start;
       gap: 12px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
-    .icon {
-      font-size: 32px;
-      line-height: 1;
-      flex-shrink: 0;
-    }
-    .card-title {
-      margin: 0 0 6px;
-      font-size: 18px;
-      font-weight: 700;
-      line-height: 1.35;
-    }
-    .tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .icon { font-size: 32px; line-height: 1; flex-shrink: 0; }
+    .card-title { margin: 0 0 6px; font-size: 17px; font-weight: 700; line-height: 1.35; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
     .tag {
       font-size: 11px;
       font-weight: 700;
@@ -113,19 +93,15 @@
       background: #2b3142;
       color: #d1d5db;
     }
-    .tag.pink {
-      background: rgba(244, 114, 182, 0.2);
-      color: #fbcfe8;
-    }
-    .tag.blue {
-      background: rgba(96, 165, 250, 0.2);
-      color: #bfdbfe;
-    }
+    .tag.pink { background: rgba(244, 114, 182, 0.2); color: #fbcfe8; }
+    .tag.blue { background: rgba(96, 165, 250, 0.2); color: #bfdbfe; }
+    .tag.green { background: rgba(52, 211, 153, 0.2); color: #a7f3d0; }
+    .tag.gold { background: rgba(251, 191, 36, 0.2); color: #fde68a; }
     .desc {
-      margin: 0 0 16px;
+      margin: 0 0 14px;
       color: var(--muted);
-      font-size: 13.5px;
-      line-height: 1.6;
+      font-size: 13px;
+      line-height: 1.55;
     }
     .cta {
       font-size: 14px;
@@ -135,16 +111,14 @@
       align-items: center;
       gap: 6px;
     }
-    .card.featured .cta {
-      color: var(--accent-pink);
-    }
+    .card.featured .cta { color: var(--accent-pink); }
   </style>
 </head>
 <body>
   <header>
-    <h1>🎮 サーバーレス P2P ゲーム集</h1>
+    <h1>🎲 オンライン アソビ大全</h1>
     <p class="subtitle">
-      LINE通話しながら、同じ「合言葉」を入れるだけで友達とすぐ遊べるミニゲーム置き場
+      サーバーなし・登録なし！LINE通話しながら合言葉を入れるだけで友達と遊べるP2Pミニゲーム集
     </p>
   </header>
 
@@ -158,15 +132,90 @@
             <div class="tags">
               <span class="tag pink">2〜6人</span>
               <span class="tag">パーティー</span>
-              <span class="tag">ワード作成</span>
             </div>
           </div>
         </div>
         <p class="desc">
-          配られた単語カードを組み合わせて、最高（または爆笑）のプロポーズを作成！親が1人ずつめくって「結婚したい！」と思った1人を選びます。
+          基本カード・助詞カード・ランダム単語を組み合わせてプロポーズ！結婚するなら親にも得点、お断りもできるオンライン版。
         </p>
       </div>
       <span class="cta">このゲームで遊ぶ →</span>
+    </a>
+
+    <a class="card" href="./reversi.html">
+      <div>
+        <div class="card-top">
+          <span class="icon">⚫</span>
+          <div>
+            <h2 class="card-title">リバーシ（オセロ）</h2>
+            <div class="tags">
+              <span class="tag green">2人対戦</span>
+              <span class="tag">ボード</span>
+            </div>
+          </div>
+        </div>
+        <p class="desc">
+          置ける場所のヒント表示・自動パス・石数カウント付きの定番リバーシ。黒白交代での再戦もワンタップ！
+        </p>
+      </div>
+      <span class="cta">対局する →</span>
+    </a>
+
+    <a class="card" href="./connect4.html">
+      <div>
+        <div class="card-top">
+          <span class="icon">🔴</span>
+          <div>
+            <h2 class="card-title">四目並べ（コネクト4）</h2>
+            <div class="tags">
+              <span class="tag green">2人対戦</span>
+              <span class="tag">ボード</span>
+            </div>
+          </div>
+        </div>
+        <p class="desc">
+          タテ・ヨコ・ナナメに4つ並べたら勝ち！シンプルながら読み合いが熱い定番ゲーム。
+        </p>
+      </div>
+      <span class="cta">対局する →</span>
+    </a>
+
+    <a class="card" href="./memory.html">
+      <div>
+        <div class="card-top">
+          <span class="icon">🃏</span>
+          <div>
+            <h2 class="card-title">神経衰弱</h2>
+            <div class="tags">
+              <span class="tag gold">2〜4人</span>
+              <span class="tag">カード</span>
+            </div>
+          </div>
+        </div>
+        <p class="desc">
+          20枚（10ペア）の絵文字カードをめくってペアを揃えよう！揃えたら連続で自分の番が続きます。
+        </p>
+      </div>
+      <span class="cta">遊ぶ →</span>
+    </a>
+
+    <a class="card" href="./daifugo.html">
+      <div>
+        <div class="card-top">
+          <span class="icon">👑</span>
+          <div>
+            <h2 class="card-title">大富豪</h2>
+            <div class="tags">
+              <span class="tag gold">2〜4人</span>
+              <span class="tag">カード</span>
+            </div>
+          </div>
+        </div>
+        <p class="desc">
+          ジョーカー2枚・8切り・4枚出しの革命に対応！手札を早く出し切って大富豪を目指そう。
+        </p>
+      </div>
+      <span class="cta">遊ぶ →</span>
     </a>
 
     <a class="card" href="./draw-test.html">
@@ -174,39 +223,23 @@
         <div class="card-top">
           <span class="icon">🎨</span>
           <div>
-            <h2 class="card-title">リアルタイムお絵描き＆合図テスト</h2>
+            <h2 class="card-title">お絵描き＆合図キャンバス</h2>
             <div class="tags">
-              <span class="tag blue">接続テスト</span>
-              <span class="tag">共有キャンバス</span>
+              <span class="tag blue">自由お絵描き</span>
+              <span class="tag">接続テスト</span>
             </div>
           </div>
         </div>
         <p class="desc">
-          WebRTC（Trystero）のP2P接続テスト用ページ。お絵描きのリアルタイム共有、履歴同期、画面フラッシュ合図の動作確認ができます。
+          色パレット・太さ変更・消しゴム付きの共有お絵描きボード。親だけ全消去でき、親が抜けると自動で引き継がれます。
         </p>
       </div>
-      <span class="cta">テストページを開く →</span>
+      <span class="cta">キャンバスを開く →</span>
     </a>
-
-    <div class="card coming-soon" aria-disabled="true">
-      <div>
-        <div class="card-top">
-          <span class="icon">✨</span>
-          <div>
-            <h2 class="card-title">次のゲーム（準備中）</h2>
-            <div class="tags">
-              <span class="tag">Coming Soon</span>
-            </div>
-          </div>
-        </div>
-        <p class="desc">
-          今後作りたいパーティーゲームを増やしていくためのスペースです。
-        </p>
-      </div>
-    </div>
   </main>
+
   <footer style="margin-top: 28px; font-size: 12px; color: var(--muted);">
-    最終更新: 2026-12-13 21:05
+    最終更新: 2026-12-13 22:35
   </footer>
 </body>
 </html>

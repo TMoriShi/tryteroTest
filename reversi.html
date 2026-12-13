@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>リバーシ - アソビ大全</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 14px 12px 40px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container { width: 100%; max-width: 500px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    a.back { color: #93c5fd; text-decoration: none; font-size: 14px; font-weight: 700; }
+    h1 { margin: 0 0 12px; font-size: 22px; text-align: center; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input[type="text"] {
+      flex: 1;
+      min-width: 110px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 16px;
+    }
+    button {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: none;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.green { background: #059669; }
+    button.secondary { background: #475569; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .status-banner {
+      text-align: center;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 10px;
+      border-radius: 10px;
+      background: #0f172a;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+    }
+    .scores {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 10px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 2px;
+      background: #052e16;
+      padding: 4px;
+      border-radius: 10px;
+      border: 3px solid #14532d;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+    }
+    .cell {
+      background: #15803d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      border-radius: 3px;
+    }
+    .cell:active { opacity: 0.85; }
+    .disc {
+      width: 80%;
+      height: 80%;
+      border-radius: 50%;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.45);
+      transition: transform 0.15s ease;
+    }
+    .disc.black { background: radial-gradient(circle at 30% 30%, #475569, #09090b); }
+    .disc.white { background: radial-gradient(circle at 30% 30%, #ffffff, #cbd5e1); }
+    .hint {
+      width: 28%;
+      height: 28%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.32);
+    }
+    .log {
+      font-size: 12px;
+      color: var(--muted);
+      background: #0b1120;
+      padding: 8px 10px;
+      border-radius: 8px;
+      height: 70px;
+      overflow-y: auto;
+      margin-top: 10px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <a class="back" href="./index.html">← アソビ大全へ戻る</a>
+      <span id="roomStateBadge" style="font-size: 12px; color: var(--muted);">未接続</span>
+    </div>
+    <h1>⚫⚪ リバーシ</h1>
+
+    <div class="panel">
+      <div class="row">
+        <input type="text" id="nameInput" placeholder="名前" maxlength="12">
+        <input type="text" id="roomInput" placeholder="合言葉" value="reversi-room">
+        <button id="joinBtn">入室</button>
+      </div>
+      <div class="chips" id="playerChips"></div>
+      <div id="startRow" class="row hidden" style="margin-top: 10px;">
+        <button id="startBtn" class="green" style="width: 100%;">⚫ 自分が黒（先手）で対局開始！</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="scores">
+        <span>⚫ 黒: <span id="blackScore">2</span></span>
+        <span>⚪ 白: <span id="whiteScore">2</span></span>
+      </div>
+      <div class="status-banner" id="turnBanner">入室して2人揃ったら開始できます</div>
+      <div class="board" id="boardEl"></div>
+      <div id="rematchRow" class="row hidden" style="margin-top: 10px;">
+        <button id="rematchBtn" class="green" style="width: 100%;">🔄 黒白交代でもう1回！</button>
+      </div>
+    </div>
+
+    <div class="log" id="logBox"></div>
+    <footer style="margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted);">
+      最終更新: 2026-12-13 22:35
+    </footer>
+  </div>
+
+  <script type="module">
+    import { createP2PClient } from './p2p.js';
+
+    const DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+    const nameInput = document.getElementById('nameInput');
+    const roomInput = document.getElementById('roomInput');
+    const joinBtn = document.getElementById('joinBtn');
+    const roomStateBadge = document.getElementById('roomStateBadge');
+    const playerChips = document.getElementById('playerChips');
+    const startRow = document.getElementById('startRow');
+    const startBtn = document.getElementById('startBtn');
+    const blackScoreEl = document.getElementById('blackScore');
+    const whiteScoreEl = document.getElementById('whiteScore');
+    const turnBanner = document.getElementById('turnBanner');
+    const boardEl = document.getElementById('boardEl');
+    const rematchRow = document.getElementById('rematchRow');
+    const rematchBtn = document.getElementById('rematchBtn');
+    const logBox = document.getElementById('logBox');
+
+    nameInput.value = sessionStorage.getItem('asobi_name') || `プレイヤー${Math.floor(10 + Math.random() * 90)}`;
+
+    let game = {
+      started: false,
+      board: createInitialBoard(),
+      blackId: null,
+      whiteId: null,
+      turn: 1, // 1: black, 2: white
+      winner: null // null | 1 | 2 | 0 (draw)
+    };
+
+    function createInitialBoard() {
+      const b = Array.from({ length: 8 }, () => Array(8).fill(0));
+      b[3][3] = 2; b[3][4] = 1;
+      b[4][3] = 1; b[4][4] = 2;
+      return b;
+    }
+
+    function addLog(msg) {
+      const div = document.createElement('div');
+      const time = new Date().toLocaleTimeString('ja-JP', { hour12: false });
+      div.textContent = `[${time}] ${msg}`;
+      logBox.prepend(div);
+    }
+
+    function getFlips(board, r, c, color) {
+      if (board[r][c] !== 0) return [];
+      const opp = color === 1 ? 2 : 1;
+      const flips = [];
+      for (const [dr, dc] of DIRS) {
+        const line = [];
+        let nr = r + dr, nc = c + dc;
+        while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] === opp) {
+          line.push([nr, nc]);
+          nr += dr; nc += dc;
+        }
+        if (line.length > 0 && nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] === color) {
+          flips.push(...line);
+        }
+      }
+      return flips;
+    }
+
+    function getValidMoves(board, color) {
+      const moves = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (getFlips(board, r, c, color).length > 0) moves.push([r, c]);
+        }
+      }
+      return moves;
+    }
+
+    function countDiscs(board) {
+      let black = 0, white = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (board[r][c] === 1) black++;
+          else if (board[r][c] === 2) white++;
+        }
+      }
+      return { black, white };
+    }
+
+    const p2p = createP2PClient({
+      appId: 'asobi-reversi-v1',
+      onLog: addLog,
+      onPlayersChange: renderAll,
+      onSyncRequest: () => (game.started ? { game } : null),
+      onSyncReceive: (data) => {
+        if (data.game && !game.started) {
+          game = data.game;
+          addLog('進行中の対局に同期しました');
+          renderAll();
+        }
+      },
+      onEvent: (type, from, payload) => {
+        if (type === 'start') {
+          game = payload;
+          addLog('対局開始！');
+          renderAll();
+        } else if (type === 'move') {
+          applyMove(payload.r, payload.c, payload.color, false);
+        }
+      }
+    });
+
+    function applyMove(r, c, color, emit) {
+      const flips = getFlips(game.board, r, c, color);
+      if (flips.length === 0) return;
+      game.board[r][c] = color;
+      for (const [fr, fc] of flips) game.board[fr][fc] = color;
+
+      if (emit) p2p.emit('move', { r, c, color });
+
+      const next = color === 1 ? 2 : 1;
+      if (getValidMoves(game.board, next).length > 0) {
+        game.turn = next;
+      } else if (getValidMoves(game.board, color).length > 0) {
+        addLog(`${next === 1 ? '⚫黒' : '⚪白'}は置ける場所がないためパス！`);
+        game.turn = color;
+      } else {
+        const { black, white } = countDiscs(game.board);
+        game.winner = black > white ? 1 : white > black ? 2 : 0;
+        addLog(`終局！ 黒 ${black} - ${white} 白`);
+      }
+      renderAll();
+    }
+
+    function renderAll() {
+      const myId = p2p.getMyPeerId();
+      const ids = p2p.getSortedIds();
+      playerChips.innerHTML = '';
+      for (const pid of ids) {
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        const role = pid === game.blackId ? '⚫ ' : pid === game.whiteId ? '⚪ ' : '';
+        chip.textContent = `${role}${p2p.getPlayerName(pid)}${pid === myId ? ' (あなた)' : ''}`;
+        if (pid !== myId) {
+          const x = document.createElement('button');
+          x.textContent = '×';
+          x.style.cssText = 'padding:0 5px;font-size:11px;background:#334155;';
+          x.onclick = () => p2p.removePlayer(pid);
+          chip.appendChild(x);
+        }
+        playerChips.appendChild(chip);
+      }
+
+      if (!myId) {
+        startRow.classList.add('hidden');
+      } else if (!game.started) {
+        startRow.classList.toggle('hidden', ids.length < 2);
+        turnBanner.textContent = ids.length < 2 ? '友達の入室を待っています...' : '「対局開始」を押してください！';
+      } else {
+        startRow.classList.add('hidden');
+      }
+
+      const { black, white } = countDiscs(game.board);
+      blackScoreEl.textContent = black;
+      whiteScoreEl.textContent = white;
+
+      const myColor = myId === game.blackId ? 1 : myId === game.whiteId ? 2 : 0;
+      const isMyTurn = game.started && game.winner === null && myColor === game.turn;
+
+      if (game.started) {
+        if (game.winner !== null) {
+          turnBanner.textContent = game.winner === 0
+            ? `🤝 引き分け！（${black} vs ${white}）`
+            : `🎉 ${game.winner === 1 ? '⚫黒 (' + p2p.getPlayerName(game.blackId) + ')' : '⚪白 (' + p2p.getPlayerName(game.whiteId) + ')'} の勝ち！`;
+        } else {
+          const turnName = game.turn === 1 ? `⚫黒 (${p2p.getPlayerName(game.blackId)})` : `⚪白 (${p2p.getPlayerName(game.whiteId)})`;
+          turnBanner.textContent = isMyTurn ? `✨ あなたの番です (${game.turn === 1 ? '⚫黒' : '⚪白'})` : `${turnName} の番です`;
+        }
+      }
+
+      rematchRow.classList.toggle('hidden', !(game.started && game.winner !== null));
+
+      const validSet = new Set(isMyTurn ? getValidMoves(game.board, myColor).map(([r, c]) => `${r},${c}`) : []);
+      boardEl.innerHTML = '';
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          const val = game.board[r][c];
+          if (val === 1 || val === 2) {
+            const disc = document.createElement('div');
+            disc.className = `disc ${val === 1 ? 'black' : 'white'}`;
+            cell.appendChild(disc);
+          } else if (validSet.has(`${r},${c}`)) {
+            const hint = document.createElement('div');
+            hint.className = 'hint';
+            cell.appendChild(hint);
+            cell.onclick = () => applyMove(r, c, myColor, true);
+          }
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    joinBtn.onclick = async () => {
+      const roomId = roomInput.value.trim();
+      const name = nameInput.value.trim() || 'プレイヤー';
+      if (!roomId) return alert('合言葉を入力してください');
+      sessionStorage.setItem('asobi_name', name);
+      roomStateBadge.textContent = `入室中: ${roomId}`;
+      await p2p.join(roomId, name);
+      addLog(`部屋「${roomId}」に入室しました`);
+      renderAll();
+    };
+
+    startBtn.onclick = () => {
+      const myId = p2p.getMyPeerId();
+      const oppId = p2p.getSortedIds().find(id => id !== myId);
+      if (!oppId) return;
+      game = { started: true, board: createInitialBoard(), blackId: myId, whiteId: oppId, turn: 1, winner: null };
+      p2p.emit('start', game);
+      addLog('対局開始！');
+      renderAll();
+    };
+
+    rematchBtn.onclick = () => {
+      const nextBlack = game.whiteId;
+      const nextWhite = game.blackId;
+      game = { started: true, board: createInitialBoard(), blackId: nextBlack, whiteId: nextWhite, turn: 1, winner: null };
+      p2p.emit('start', game);
+      addLog('黒白交代で再戦開始！');
+      renderAll();
+    };
+
+    renderAll();
+  </script>
+</body>
+</html>
