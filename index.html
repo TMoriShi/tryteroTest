@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Trystero リアルタイム共有テスト</title>
+  <link rel="icon" href="data:,">
   <style>
     * {
       box-sizing: border-box;
@@ -135,7 +136,7 @@
 
   <script type="module">
     // TrysteroをCDNから読み込み（BitTorrentトラッカー経由で自動マッチング）
-    import { joinRoom } from 'https://esm.run/trystero/torrent';
+    import { joinRoom } from 'https://esm.run/@trystero-p2p/torrent';
 
     const roomInput = document.getElementById('roomInput');
     const joinBtn = document.getElementById('joinBtn');
