@@ -401,7 +401,7 @@
       <div class="log" id="logBox" style="height: 160px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.5;"></div>
     </div>
     <footer style="margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted);">
-      最終更新: 2026-12-13 21:26
+      最終更新: 2026-12-13 21:38
     </footer>
   </div>
 
@@ -584,6 +584,24 @@
         ring.className = 'ring-count';
         ring.textContent = `💍${score}`;
         chip.appendChild(ring);
+
+        if (pid !== myPeerId) {
+          const kickBtn = document.createElement('button');
+          kickBtn.type = 'button';
+          kickBtn.textContent = '×';
+          kickBtn.title = 'リストから除外';
+          kickBtn.style.cssText = 'padding: 0 5px; margin-left: 2px; font-size: 12px; line-height: 1.3; border-radius: 999px; background: rgba(255,255,255,0.12); color: #fca5a5;';
+          kickBtn.addEventListener('click', () => {
+            const targetName = getPlayerName(pid);
+            delete players[pid];
+            emitBus('leave', { peerId: pid });
+            addLog(`${targetName} をリストから除外しました`);
+            maybeAutoReveal();
+            renderUI();
+          });
+          chip.appendChild(kickBtn);
+        }
+
         playerListEl.appendChild(chip);
       }
     }
@@ -930,6 +948,14 @@
           renderUI();
         } else if (type === 'winner') {
           applyWinner(payload);
+        } else if (type === 'leave') {
+          if (players[payload.peerId]) {
+            const leftName = getPlayerName(payload.peerId);
+            delete players[payload.peerId];
+            addLog(`${leftName} がリストから除外されました`);
+            maybeAutoReveal();
+            renderUI();
+          }
         } else if (type === 'reset') {
           state = {
             phase: 'lobby',
@@ -985,8 +1011,10 @@
       room.onPeerLeave(({ peerId }) => {
         const leftName = getPlayerName(peerId);
         delete players[peerId];
+        emitBus('leave', { peerId });
         addDebugLog(`onPeerLeave peer=${peerId.slice(0, 8)} directPeers=${Object.keys(room.getPeers()).length}`);
         addLog(`${leftName} が退出しました`);
+        maybeAutoReveal();
         renderUI();
       });
 
