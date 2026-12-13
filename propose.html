@@ -379,9 +379,21 @@
       <div id="waitingNextRoundMsg" class="panel hidden" style="margin-top: 12px; text-align: center; color: var(--muted); font-size: 14px;"></div>
     </div>
 
-    <div class="log" id="logBox"></div>
+    <div class="panel" style="padding: 10px 12px;">
+      <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
+        <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer;">
+          <input type="checkbox" id="verboseLogToggle" checked>
+          詳細ログを表示
+        </label>
+        <div class="row" style="gap: 6px;">
+          <button id="copyLogBtn" class="secondary" style="padding: 5px 10px; font-size: 12px;">📋 ログをコピー</button>
+          <button id="clearLogBtn" class="secondary" style="padding: 5px 10px; font-size: 12px;">🗑 クリア</button>
+        </div>
+      </div>
+      <div class="log" id="logBox" style="height: 160px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.5;"></div>
+    </div>
     <footer style="margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted);">
-      最終更新: 2026-12-13 21:22
+      最終更新: 2026-12-13 21:24
     </footer>
   </div>
 
@@ -442,6 +454,9 @@
     const nextRoundBtn = document.getElementById('nextRoundBtn');
     const backLobbyBtn = document.getElementById('backLobbyBtn');
     const logBox = document.getElementById('logBox');
+    const verboseLogToggle = document.getElementById('verboseLogToggle');
+    const copyLogBtn = document.getElementById('copyLogBtn');
+    const clearLogBtn = document.getElementById('clearLogBtn');
 
     // デフォルト名を保存・生成
     const savedName = sessionStorage.getItem('propose_name');
@@ -458,6 +473,7 @@
       if (!busAction || !myPeerId) return;
       const id = `${myPeerId}:${++msgSeq}:${Date.now()}`;
       seenMsgIds.add(id);
+      addDebugLog(`BUS送信 type=${type} id=${id.slice(0, 12)} directPeers=${room ? Object.keys(room.getPeers()).length : 0}`);
       busAction.send({ id, type, from: myPeerId, payload });
     }
 
@@ -478,12 +494,33 @@
     let selectedCards = []; // { id, text, isBasic }
     let hasSubmitted = false;
 
-    function addLog(msg) {
+    function addLog(msg, isDebug = false) {
+      if (isDebug && !verboseLogToggle.checked) return;
       const div = document.createElement('div');
-      const time = new Date().toLocaleTimeString('ja-JP', { hour12: false });
+      const now = new Date();
+      const time = now.toLocaleTimeString('ja-JP', { hour12: false }) + '.' + String(now.getMilliseconds()).padStart(3, '0');
       div.textContent = `[${time}] ${msg}`;
+      if (isDebug) div.style.color = '#7dd3fc';
       logBox.prepend(div);
     }
+
+    function addDebugLog(msg) {
+      addLog(`[DEBUG] ${msg}`, true);
+    }
+
+    copyLogBtn.addEventListener('click', async () => {
+      const lines = Array.from(logBox.children).map(el => el.textContent).reverse().join('\n');
+      try {
+        await navigator.clipboard.writeText(lines);
+        addLog('ログをクリップボードにコピーしました');
+      } catch {
+        alert('コピーに失敗しました');
+      }
+    });
+
+    clearLogBtn.addEventListener('click', () => {
+      logBox.innerHTML = '';
+    });
 
     function getPlayerName(pid) {
       return players[pid]?.name || `ゲスト(${pid.slice(0, 4)})`;
@@ -849,6 +886,7 @@
       myPeerId = self.peerId;
       players[myPeerId] = { name: myName };
       connStatus.textContent = `入室中 (${roomId})`;
+      addDebugLog(`自分のPeerID=${myPeerId.slice(0, 8)} 部屋=${roomId}`);
 
       busAction = room.makeAction('bus');
       syncAction = room.makeAction('sync');
@@ -893,9 +931,14 @@
         }
       }
 
-      busAction.onMessage((envelope) => {
-        if (!envelope || !envelope.id || seenMsgIds.has(envelope.id)) return;
+      busAction.onMessage((envelope, { peerId: relayFrom }) => {
+        if (!envelope || !envelope.id) return;
+        if (seenMsgIds.has(envelope.id)) {
+          addDebugLog(`BUS重複無視 type=${envelope.type} from=${envelope.from?.slice(0, 6)} via=${relayFrom.slice(0, 6)}`);
+          return;
+        }
         seenMsgIds.add(envelope.id);
+        addDebugLog(`BUS受信 type=${envelope.type} from=${envelope.from?.slice(0, 6)} via=${relayFrom.slice(0, 6)}`);
         handleBusEvent(envelope.type, envelope.from, envelope.payload);
         // 他の人にも中継して、直接繋がれていない人にも確実に届ける
         busAction.send(envelope);
@@ -905,6 +948,8 @@
         if (!players[peerId]) {
           players[peerId] = { name: `ゲスト(${peerId.slice(0, 4)})` };
         }
+        const directCount = Object.keys(room.getPeers()).length;
+        addDebugLog(`onPeerJoin peer=${peerId.slice(0, 8)} directPeers=${directCount} phase=${state.phase} round=${state.round}`);
         // 自分の名前を全員に中継つきで通知
         emitBus('hello', { name: nameInput.value.trim() || myName });
 
@@ -913,7 +958,9 @@
           if (myPeerId === state.judgeId && state.phase === 'writing' && !state.hands[peerId]) {
             const pool = shuffle(WORD_POOL);
             state.hands[peerId] = pool.slice(0, 6);
+            addDebugLog(`途中参加 ${peerId.slice(0, 6)} に手札を配布`);
           }
+          addDebugLog(`SYNC送信 -> ${peerId.slice(0, 6)} phase=${state.phase} round=${state.round}`);
           syncAction.send({ state, players }, { target: peerId });
         }
         addLog(`友達が参加しました (${peerId.slice(0, 6)}...)`);
@@ -923,15 +970,18 @@
       room.onPeerLeave(({ peerId }) => {
         const leftName = getPlayerName(peerId);
         delete players[peerId];
+        addDebugLog(`onPeerLeave peer=${peerId.slice(0, 8)} directPeers=${Object.keys(room.getPeers()).length}`);
         addLog(`${leftName} が退出しました`);
         renderUI();
       });
 
       room.onError((err) => {
         addLog(`接続エラー: ${err.code} (${err.message})`);
+        addDebugLog(`onError detail: code=${err.code} peer=${err.peerId || '-'} turn=${err.turnConfigured ?? '-'}`);
       });
 
-      syncAction.onMessage((data) => {
+      syncAction.onMessage((data, { peerId: syncFrom }) => {
+        addDebugLog(`SYNC受信 <- ${syncFrom.slice(0, 6)} phase=${data.state?.phase} round=${data.state?.round} players=${Object.keys(data.players || {}).length}`);
         if (data.players) {
           for (const [pid, info] of Object.entries(data.players)) {
             if (pid === myPeerId) continue;
