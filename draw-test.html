@@ -61,6 +61,37 @@
     button.secondary {
       background: #4b5563;
     }
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .tool-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .color-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      padding: 0;
+      cursor: pointer;
+    }
+    .color-dot.active {
+      border-color: #fff;
+      transform: scale(1.1);
+    }
+    .tool-btn {
+      padding: 6px 10px;
+      font-size: 12px;
+      background: #374151;
+    }
+    .tool-btn.active {
+      background: #3b82f6;
+    }
     button.ping {
       background: #10b981;
       width: 100%;
@@ -122,6 +153,9 @@
       <span id="connStatus">未接続（入室を押してください）</span>
       <span>接続人数: <span id="peerCount" class="badge">0</span></span>
     </div>
+    <div class="status" style="margin-top: 4px;">
+      <span id="hostStatus" style="color: #fbbf24; font-weight: bold;">親: 未定</span>
+    </div>
   </div>
 
   <!-- 共有キャンバス -->
@@ -129,16 +163,24 @@
 
   <!-- 操作ボタン -->
   <div class="panel" style="margin-top: 12px;">
+    <div class="tool-row" id="paletteRow">
+      <input type="color" id="colorPicker" value="#38bdf8" style="height: 34px; width: 42px; border: none; background: none; cursor: pointer;" title="自由な色">
+    </div>
+    <div class="tool-row">
+      <button type="button" class="tool-btn" data-width="2">細</button>
+      <button type="button" class="tool-btn active" data-width="5">中</button>
+      <button type="button" class="tool-btn" data-width="12">太</button>
+      <button type="button" id="eraserBtn" class="tool-btn">🩹 消しゴム</button>
+    </div>
     <div class="row">
-      <input type="color" id="colorPicker" value="#38bdf8" style="height: 38px; width: 50px; border: none; background: none;">
-      <button id="clearBtn" class="secondary" style="flex: 1;">全員の画面を消去</button>
+      <button id="clearBtn" class="secondary" style="flex: 1;" disabled>全員の画面を消去（親のみ）</button>
     </div>
     <button id="pingBtn" class="ping">合図を送る！（全員の画面を光らせる）</button>
   </div>
 
   <div class="log" id="logBox"></div>
   <footer style="margin-top: 14px; font-size: 12px; color: #6b7280;">
-    最終更新: 2026-12-13 21:05
+    最終更新: 2026-12-13 21:29
   </footer>
 
   <script type="module">
@@ -148,24 +190,92 @@
     const roomInput = document.getElementById('roomInput');
     const joinBtn = document.getElementById('joinBtn');
     const connStatus = document.getElementById('connStatus');
+    const hostStatus = document.getElementById('hostStatus');
     const peerCountEl = document.getElementById('peerCount');
     const clearBtn = document.getElementById('clearBtn');
     const pingBtn = document.getElementById('pingBtn');
     const colorPicker = document.getElementById('colorPicker');
+    const paletteRow = document.getElementById('paletteRow');
+    const eraserBtn = document.getElementById('eraserBtn');
+    const widthBtns = document.querySelectorAll('.tool-btn[data-width]');
     const logBox = document.getElementById('logBox');
     const canvas = document.getElementById('board');
     const ctx = canvas.getContext('2d');
 
     let room = null;
+    let myPeerId = null;
+    let hostId = null;
     let sendDraw = null;
     let sendClear = null;
     let sendPing = null;
     let peers = new Set();
     let strokeHistory = [];
+    let currentWidth = 5;
+    let isEraser = false;
 
     // 自分の色を見分けやすいようにランダムな初期色を設定
     const randomColors = ['#38bdf8', '#f472b6', '#a78bfa', '#34d399', '#fbbf24', '#f87171'];
     colorPicker.value = randomColors[Math.floor(Math.random() * randomColors.length)];
+
+    // ワンタップ色パレットを生成
+    randomColors.forEach(c => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'color-dot';
+      dot.style.background = c;
+      if (c === colorPicker.value) dot.classList.add('active');
+      dot.addEventListener('click', () => {
+        isEraser = false;
+        eraserBtn.classList.remove('active');
+        colorPicker.value = c;
+        updatePaletteActive();
+      });
+      paletteRow.appendChild(dot);
+    });
+
+    function updatePaletteActive() {
+      document.querySelectorAll('.color-dot').forEach(dot => {
+        dot.classList.toggle('active', !isEraser && dot.style.backgroundColor && colorPicker.value.toLowerCase() === rgbToHex(dot.style.backgroundColor));
+      });
+    }
+
+    function rgbToHex(rgb) {
+      const m = rgb.match(/\d+/g);
+      if (!m) return '';
+      return '#' + m.slice(0, 3).map(x => Number(x).toString(16).padStart(2, '0')).join('');
+    }
+
+    colorPicker.addEventListener('input', () => {
+      isEraser = false;
+      eraserBtn.classList.remove('active');
+      updatePaletteActive();
+    });
+
+    widthBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentWidth = Number(btn.dataset.width);
+        widthBtns.forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    eraserBtn.addEventListener('click', () => {
+      isEraser = !isEraser;
+      eraserBtn.classList.toggle('active', isEraser);
+      updatePaletteActive();
+    });
+
+    function updateHostUI() {
+      if (!room || !hostId) {
+        hostStatus.textContent = '親: 未定';
+        clearBtn.disabled = true;
+        clearBtn.textContent = '全員の画面を消去（親のみ）';
+        return;
+      }
+      const amHost = hostId === myPeerId;
+      hostStatus.textContent = amHost ? '👑 あなたが親です（全消去できます）' : `👑 親: ${hostId.slice(0, 6)}...`;
+      clearBtn.disabled = !amHost;
+      clearBtn.textContent = amHost ? '🗑 全員の画面を消去' : '全員の画面を消去（親のみ）';
+    }
 
     function addLog(msg) {
       const div = document.createElement('div');
@@ -196,25 +306,12 @@
       // 1. 部屋に参加（appIdは自分のゲーム固有の名前にする / identity: 'none' で同一端末の複数タブも別ユーザー扱い）
       room = joinRoom({
         appId: 'my-original-party-game-v1',
-        identity: 'none',
-        turnConfig: [
-          {
-            urls: 'turn:openrelay.metered.ca:80',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          },
-          {
-            urls: 'turn:openrelay.metered.ca:443',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          },
-          {
-            urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          }
-        ]
+        identity: 'none'
       }, roomId);
+      const self = await room.getSelf();
+      myPeerId = self.peerId;
+      hostId = myPeerId; // まず自分を仮の親にし、既存の親がいれば sync で上書き
+      updateHostUI();
 
       // 2. 送受信するアクション（イベント）を定義
       const drawAction = room.makeAction('draw');
@@ -232,10 +329,8 @@
         connStatus.textContent = `接続中 (${roomId})`;
         addLog(`友達が参加しました (${peerId.slice(0, 6)}...)`);
 
-        // すでに描かれている履歴があれば、後から入った人に送信
-        if (strokeHistory.length > 0) {
-          syncAction.send({ strokes: strokeHistory }, { target: peerId });
-        }
+        // 今の親情報と描画履歴を新しく入った人に送信
+        syncAction.send({ hostId, strokes: strokeHistory }, { target: peerId });
       });
 
       // 4. 友達が退出したとき
@@ -246,6 +341,14 @@
           connStatus.textContent = `「${roomId}」で待機中...`;
         }
         addLog(`友達が退出しました (${peerId.slice(0, 6)}...)`);
+
+        // 親が抜けたら、残っている人の中で一番小さいPeerIDを新しい親にする
+        if (peerId === hostId) {
+          const remaining = [myPeerId, ...peers].sort();
+          hostId = remaining[0];
+          updateHostUI();
+          addLog(`👑 親が退出したため、${hostId === myPeerId ? 'あなた' : hostId.slice(0, 6) + '...'} が新しい親になりました`);
+        }
       });
 
       // エラー時のログ表示
@@ -255,13 +358,14 @@
 
       // 5. データを受信したときの処理
       drawAction.onMessage((data) => {
-        drawLine(data.x0, data.y0, data.x1, data.y1, data.color, false);
+        drawLine(data.x0, data.y0, data.x1, data.y1, data.color, false, true, data.width || 4);
       });
 
-      clearAction.onMessage(() => {
+      clearAction.onMessage((_, { peerId }) => {
+        if (peerId !== hostId) return;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         strokeHistory = [];
-        addLog('画面がクリアされました');
+        addLog('親が画面をクリアしました');
       });
 
       pingAction.onMessage((data, { peerId }) => {
@@ -270,9 +374,21 @@
       });
 
       syncAction.onMessage((data) => {
+        // すでに部屋にいた親がいればそちらを優先（同時入室時は小さいIDを親にする）
+        if (data.hostId && (data.hostId !== myPeerId)) {
+          if (hostId === myPeerId && peers.size > 0) {
+            // 自分が先に1人でいた場合は自分が親のまま、同時入室ならID比較
+            if (data.hostId < hostId || strokeHistory.length === 0 && (data.strokes?.length || 0) > 0) {
+              hostId = data.hostId;
+            }
+          } else {
+            hostId = data.hostId;
+          }
+          updateHostUI();
+        }
         if (strokeHistory.length === 0 && Array.isArray(data.strokes) && data.strokes.length > 0) {
           for (const s of data.strokes) {
-            drawLine(s.x0, s.y0, s.x1, s.y1, s.color, false, false);
+            drawLine(s.x0, s.y0, s.x1, s.y1, s.color, false, false, s.width || 4);
           }
           strokeHistory = data.strokes.slice();
           addLog(`描画履歴（${data.strokes.length}画）を同期しました`);
@@ -281,23 +397,23 @@
     });
 
     // 描画処理（座標は 0.0 ~ 1.0 の比率で扱う）
-    function drawLine(x0, y0, x1, y1, color, emit, saveHistory = true) {
+    function drawLine(x0, y0, x1, y1, color, emit, saveHistory = true, width = 4) {
       ctx.beginPath();
       ctx.moveTo(x0 * canvas.width, y0 * canvas.height);
       ctx.lineTo(x1 * canvas.width, y1 * canvas.height);
       ctx.strokeStyle = color;
-      ctx.lineWidth = 4;
+      ctx.lineWidth = width;
       ctx.lineCap = 'round';
       ctx.stroke();
       ctx.closePath();
 
       if (saveHistory) {
-        strokeHistory.push({ x0, y0, x1, y1, color });
+        strokeHistory.push({ x0, y0, x1, y1, color, width });
       }
 
       // 自分が描いた場合は全員に送信
       if (emit && sendDraw) {
-        sendDraw({ x0, y0, x1, y1, color });
+        sendDraw({ x0, y0, x1, y1, color, width });
       }
     }
 
@@ -335,7 +451,9 @@
       if (!isDrawing) return;
       e.preventDefault();
       const currentPos = getNormalizedPos(e);
-      drawLine(lastPos.x, lastPos.y, currentPos.x, currentPos.y, colorPicker.value, true);
+      const drawColor = isEraser ? '#111111' : colorPicker.value;
+      const drawWidth = isEraser ? Math.max(currentWidth * 2.5, 16) : currentWidth;
+      drawLine(lastPos.x, lastPos.y, currentPos.x, currentPos.y, drawColor, true, true, drawWidth);
       lastPos = currentPos;
     }
 
@@ -353,8 +471,9 @@
     canvas.addEventListener('touchmove', moveDraw, { passive: false });
     window.addEventListener('touchend', endDraw);
 
-    // 全消去ボタン
+    // 全消去ボタン（親のみ）
     clearBtn.addEventListener('click', () => {
+      if (hostId !== myPeerId) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       strokeHistory = [];
       if (sendClear) sendClear(true);
