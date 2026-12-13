@@ -135,8 +135,8 @@
   <div class="log" id="logBox"></div>
 
   <script type="module">
-    // TrysteroをCDNから読み込み（BitTorrentトラッカー経由で自動マッチング）
-    import { joinRoom } from 'https://esm.run/@trystero-p2p/torrent';
+    // TrysteroをCDNから読み込み（Nostrリレー経由で自動マッチング）
+    import { joinRoom } from 'https://esm.run/trystero';
 
     const roomInput = document.getElementById('roomInput');
     const joinBtn = document.getElementById('joinBtn');
@@ -154,6 +154,7 @@
     let sendClear = null;
     let sendPing = null;
     let peers = new Set();
+    let strokeHistory = [];
 
     // 自分の色を見分けやすいようにランダムな初期色を設定
     const randomColors = ['#38bdf8', '#f472b6', '#a78bfa', '#34d399', '#fbbf24', '#f87171'];
@@ -185,13 +186,14 @@
       connStatus.textContent = `「${roomId}」で待機中...`;
       addLog(`部屋「${roomId}」に参加しました`);
 
-      // 1. 部屋に参加（appIdは自分のゲーム固有の名前にする）
-      room = joinRoom({ appId: 'my-original-party-game-v1' }, roomId);
+      // 1. 部屋に参加（appIdは自分のゲーム固有の名前にする / identity: 'none' で同一端末の複数タブも別ユーザー扱い）
+      room = joinRoom({ appId: 'my-original-party-game-v1', identity: 'none' }, roomId);
 
       // 2. 送受信するアクション（イベント）を定義
       const drawAction = room.makeAction('draw');
       const clearAction = room.makeAction('clear');
       const pingAction = room.makeAction('ping');
+      const syncAction = room.makeAction('sync');
       sendDraw = data => drawAction.send(data);
       sendClear = data => clearAction.send(data);
       sendPing = data => pingAction.send(data);
@@ -202,13 +204,26 @@
         updatePeerCount();
         connStatus.textContent = `接続中 (${roomId})`;
         addLog(`友達が参加しました (${peerId.slice(0, 6)}...)`);
+
+        // すでに描かれている履歴があれば、後から入った人に送信
+        if (strokeHistory.length > 0) {
+          syncAction.send({ strokes: strokeHistory }, { target: peerId });
+        }
       });
 
       // 4. 友達が退出したとき
       room.onPeerLeave(({ peerId }) => {
         peers.delete(peerId);
         updatePeerCount();
+        if (peers.size === 0) {
+          connStatus.textContent = `「${roomId}」で待機中...`;
+        }
         addLog(`友達が退出しました (${peerId.slice(0, 6)}...)`);
+      });
+
+      // エラー時のログ表示
+      room.onError((err) => {
+        addLog(`接続エラー: ${err.code} (${err.message})`);
       });
 
       // 5. データを受信したときの処理
@@ -218,6 +233,7 @@
 
       clearAction.onMessage(() => {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        strokeHistory = [];
         addLog('画面がクリアされました');
       });
 
@@ -225,10 +241,20 @@
         flashScreen(data.color);
         addLog(`友達 (${peerId.slice(0, 6)}...) から合図が届きました！`);
       });
+
+      syncAction.onMessage((data) => {
+        if (strokeHistory.length === 0 && Array.isArray(data.strokes) && data.strokes.length > 0) {
+          for (const s of data.strokes) {
+            drawLine(s.x0, s.y0, s.x1, s.y1, s.color, false, false);
+          }
+          strokeHistory = data.strokes.slice();
+          addLog(`描画履歴（${data.strokes.length}画）を同期しました`);
+        }
+      });
     });
 
     // 描画処理（座標は 0.0 ~ 1.0 の比率で扱う）
-    function drawLine(x0, y0, x1, y1, color, emit) {
+    function drawLine(x0, y0, x1, y1, color, emit, saveHistory = true) {
       ctx.beginPath();
       ctx.moveTo(x0 * canvas.width, y0 * canvas.height);
       ctx.lineTo(x1 * canvas.width, y1 * canvas.height);
@@ -237,6 +263,10 @@
       ctx.lineCap = 'round';
       ctx.stroke();
       ctx.closePath();
+
+      if (saveHistory) {
+        strokeHistory.push({ x0, y0, x1, y1, color });
+      }
 
       // 自分が描いた場合は全員に送信
       if (emit && sendDraw) {
@@ -299,6 +329,7 @@
     // 全消去ボタン
     clearBtn.addEventListener('click', () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      strokeHistory = [];
       if (sendClear) sendClear(true);
       addLog('画面をクリアしました');
     });
