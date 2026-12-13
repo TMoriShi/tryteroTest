@@ -191,7 +191,27 @@
       addLog(`部屋「${roomId}」に参加しました`);
 
       // 1. 部屋に参加（appIdは自分のゲーム固有の名前にする / identity: 'none' で同一端末の複数タブも別ユーザー扱い）
-      room = joinRoom({ appId: 'my-original-party-game-v1', identity: 'none' }, roomId);
+      room = joinRoom({
+        appId: 'my-original-party-game-v1',
+        identity: 'none',
+        turnConfig: [
+          {
+            urls: 'turn:openrelay.metered.ca:80',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          },
+          {
+            urls: 'turn:openrelay.metered.ca:443',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          },
+          {
+            urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          }
+        ]
+      }, roomId);
 
       // 2. 送受信するアクション（イベント）を定義
       const drawAction = room.makeAction('draw');

@@ -817,7 +817,27 @@
       connStatus.textContent = `「${roomId}」に接続中...`;
       addLog(`部屋「${roomId}」に入室しました`);
 
-      room = joinRoom({ appId: 'tattaima-propose-online-v1', identity: 'none' }, roomId);
+      room = joinRoom({
+        appId: 'tattaima-propose-online-v1',
+        identity: 'none',
+        turnConfig: [
+          {
+            urls: 'turn:openrelay.metered.ca:80',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          },
+          {
+            urls: 'turn:openrelay.metered.ca:443',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          },
+          {
+            urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          }
+        ]
+      }, roomId);
       const self = await room.getSelf();
       myPeerId = self.peerId;
       players[myPeerId] = { name: myName };
