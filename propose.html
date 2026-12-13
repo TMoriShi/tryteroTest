@@ -223,6 +223,11 @@
       border-color: rgba(244, 114, 182, 0.55);
       color: #fbcfe8;
     }
+    .word-card.particle {
+      background: linear-gradient(180deg, #1d3b4e, #162c3b);
+      border-color: rgba(96, 165, 250, 0.55);
+      color: #bfdbfe;
+    }
     .word-card.used {
       opacity: 0.25;
       pointer-events: none;
@@ -364,6 +369,9 @@
         <p class="section-label">基本カード（毎回共通）</p>
         <div class="card-pool" id="basicCardsEl" style="margin-bottom: 14px;"></div>
 
+        <p class="section-label">助詞カード（毎回共通）</p>
+        <div class="card-pool" id="particleCardsEl" style="margin-bottom: 14px;"></div>
+
         <p class="section-label">ランダム単語カード（今回配られた手札）</p>
         <div class="card-pool" id="randomCardsEl"></div>
       </div>
@@ -401,14 +409,15 @@
       <div class="log" id="logBox" style="height: 160px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.5;"></div>
     </div>
     <footer style="margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted);">
-      最終更新: 2026-12-13 21:48
+      最終更新: 2026-12-13 21:56
     </footer>
   </div>
 
   <script type="module">
     import { joinRoom } from 'https://esm.run/trystero';
 
-    const BASIC_CARDS = ['君', 'を', 'が', 'に', 'と', 'の', 'で', 'も', 'は', 'ずっと', '愛してる', '毎日', '幸せにする', '結婚しよう'];
+    const BASIC_CARDS = ['君', 'ずっと', '愛してる', '毎日', '幸せにする', '結婚しよう'];
+    const PARTICLE_CARDS = ['を', 'が', 'に', 'と', 'の', 'で', 'も', 'は', 'から', 'まで'];
 
     const WORD_POOL = [
       '僕', '私', '一緒に', '今すぐ', '一生', '死ぬまで', '来世でも', '宇宙の果てまで',
@@ -457,6 +466,7 @@
     const submitBtn = document.getElementById('submitBtn');
     const handPanel = document.getElementById('handPanel');
     const basicCardsEl = document.getElementById('basicCardsEl');
+    const particleCardsEl = document.getElementById('particleCardsEl');
     const randomCardsEl = document.getElementById('randomCardsEl');
     const submittedWaitBox = document.getElementById('submittedWaitBox');
     const revealPanel = document.getElementById('revealPanel');
@@ -653,6 +663,22 @@
           renderHand();
         });
         basicCardsEl.appendChild(btn);
+      });
+
+      particleCardsEl.innerHTML = '';
+      PARTICLE_CARDS.forEach((word, i) => {
+        const id = `particle-${i}`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `word-card particle${usedIds.has(id) ? ' used' : ''}`;
+        btn.textContent = word;
+        btn.addEventListener('click', () => {
+          if (hasSubmitted || usedIds.has(id)) return;
+          selectedCards.push({ id, text: word, isBasic: false });
+          renderSentenceBuilder();
+          renderHand();
+        });
+        particleCardsEl.appendChild(btn);
       });
 
       randomCardsEl.innerHTML = '';
