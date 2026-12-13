@@ -376,6 +376,7 @@
           <button id="backLobbyBtn" class="secondary">🏠 スコアリセット</button>
         </div>
       </div>
+      <div id="waitingNextRoundMsg" class="panel hidden" style="margin-top: 12px; text-align: center; color: var(--muted); font-size: 14px;"></div>
     </div>
 
     <div class="log" id="logBox"></div>
@@ -434,6 +435,7 @@
     const revealBanner = document.getElementById('revealBanner');
     const proposalCardsContainer = document.getElementById('proposalCardsContainer');
     const nextRoundControls = document.getElementById('nextRoundControls');
+    const waitingNextRoundMsg = document.getElementById('waitingNextRoundMsg');
     const nextRoundBtn = document.getElementById('nextRoundBtn');
     const backLobbyBtn = document.getElementById('backLobbyBtn');
     const logBox = document.getElementById('logBox');
@@ -670,9 +672,18 @@
       }
 
       if (state.phase === 'result') {
-        nextRoundControls.classList.remove('hidden');
+        const canAdvance = isJudge || !players[state.judgeId];
+        if (canAdvance) {
+          nextRoundControls.classList.remove('hidden');
+          waitingNextRoundMsg.classList.add('hidden');
+        } else {
+          nextRoundControls.classList.add('hidden');
+          waitingNextRoundMsg.textContent = `👑 親（${getPlayerName(state.judgeId)}）が次のラウンドへ進むのを待っています...`;
+          waitingNextRoundMsg.classList.remove('hidden');
+        }
       } else {
         nextRoundControls.classList.add('hidden');
+        waitingNextRoundMsg.classList.add('hidden');
       }
     }
 
