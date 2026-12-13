@@ -171,13 +171,13 @@
     }
 
     // 部屋に参加する処理
-    joinBtn.addEventListener('click', () => {
+    joinBtn.addEventListener('click', async () => {
       const roomId = roomInput.value.trim();
       if (!roomId) return alert('合言葉を入力してください');
 
       // すでに別の部屋に入っていたら退出
       if (room) {
-        room.leave();
+        await room.leave();
         peers.clear();
         updatePeerCount();
       }
@@ -189,15 +189,15 @@
       room = joinRoom({ appId: 'my-original-party-game-v1' }, roomId);
 
       // 2. 送受信するアクション（イベント）を定義
-      const [sDraw, getDraw] = room.makeAction('draw');
-      const [sClear, getClear] = room.makeAction('clear');
-      const [sPing, getPing] = room.makeAction('ping');
-      sendDraw = sDraw;
-      sendClear = sClear;
-      sendPing = sPing;
+      const drawAction = room.makeAction('draw');
+      const clearAction = room.makeAction('clear');
+      const pingAction = room.makeAction('ping');
+      sendDraw = data => drawAction.send(data);
+      sendClear = data => clearAction.send(data);
+      sendPing = data => pingAction.send(data);
 
       // 3. 友達が入室したとき
-      room.onPeerJoin(peerId => {
+      room.onPeerJoin(({ peerId }) => {
         peers.add(peerId);
         updatePeerCount();
         connStatus.textContent = `接続中 (${roomId})`;
@@ -205,23 +205,23 @@
       });
 
       // 4. 友達が退出したとき
-      room.onPeerLeave(peerId => {
+      room.onPeerLeave(({ peerId }) => {
         peers.delete(peerId);
         updatePeerCount();
         addLog(`友達が退出しました (${peerId.slice(0, 6)}...)`);
       });
 
       // 5. データを受信したときの処理
-      getDraw((data) => {
+      drawAction.onMessage((data) => {
         drawLine(data.x0, data.y0, data.x1, data.y1, data.color, false);
       });
 
-      getClear(() => {
+      clearAction.onMessage(() => {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         addLog('画面がクリアされました');
       });
 
-      getPing((data, peerId) => {
+      pingAction.onMessage((data, { peerId }) => {
         flashScreen(data.color);
         addLog(`友達 (${peerId.slice(0, 6)}...) から合図が届きました！`);
       });
