@@ -402,14 +402,15 @@
           詳細ログを表示
         </label>
         <div class="row" style="gap: 6px;">
-          <button id="copyLogBtn" class="secondary" style="padding: 5px 10px; font-size: 12px;">📋 ログをコピー</button>
+          <button id="copyWinnerLogBtn" class="gold" style="padding: 5px 10px; font-size: 12px;">💍 選ばれた言葉だけコピー</button>
+          <button id="copyLogBtn" class="secondary" style="padding: 5px 10px; font-size: 12px;">📋 全ログコピー</button>
           <button id="clearLogBtn" class="secondary" style="padding: 5px 10px; font-size: 12px;">🗑 クリア</button>
         </div>
       </div>
       <div class="log" id="logBox" style="height: 160px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.5;"></div>
     </div>
     <footer style="margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted);">
-      最終更新: 2026-12-13 22:08
+      最終更新: 2026-12-13 22:23
     </footer>
   </div>
 
@@ -498,6 +499,7 @@
     const backLobbyBtn = document.getElementById('backLobbyBtn');
     const logBox = document.getElementById('logBox');
     const verboseLogToggle = document.getElementById('verboseLogToggle');
+    const copyWinnerLogBtn = document.getElementById('copyWinnerLogBtn');
     const copyLogBtn = document.getElementById('copyLogBtn');
     const clearLogBtn = document.getElementById('clearLogBtn');
 
@@ -549,6 +551,7 @@
       } else if (typeof opts === 'object' && opts !== null) {
         if (opts.color) div.style.color = opts.color;
         if (opts.bold) div.style.fontWeight = '700';
+        if (opts.winner) div.dataset.winner = '1';
       }
       logBox.prepend(div);
     }
@@ -556,6 +559,23 @@
     function addDebugLog(msg) {
       addLog(`[DEBUG] ${msg}`, true);
     }
+
+    copyWinnerLogBtn.addEventListener('click', async () => {
+      const lines = Array.from(logBox.children)
+        .filter(el => el.dataset.winner === '1')
+        .map(el => el.textContent)
+        .reverse()
+        .join('\n');
+      if (!lines) {
+        return alert('まだ選ばれたプロポーズがありません');
+      }
+      try {
+        await navigator.clipboard.writeText(lines);
+        addLog('選ばれたプロポーズだけをコピーしました');
+      } catch {
+        alert('コピーに失敗しました');
+      }
+    });
 
     copyLogBtn.addEventListener('click', async () => {
       const lines = Array.from(logBox.children).map(el => el.textContent).reverse().join('\n');
@@ -941,7 +961,7 @@
       const msg = winText
         ? `💍 ${getPlayerName(payload.winnerId)} さんの「${winText}」が選ばれました！`
         : `💍 ${getPlayerName(payload.winnerId)} さんが選ばれました！`;
-      addLog(msg, { color: '#fbbf24', bold: true });
+      addLog(msg, { color: '#fbbf24', bold: true, winner: true });
       renderUI();
     }
 
