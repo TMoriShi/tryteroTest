@@ -381,7 +381,7 @@
 
     <div class="log" id="logBox"></div>
     <footer style="margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted);">
-      最終更新: 2026-12-13 21:13
+      最終更新: 2026-12-13 21:22
     </footer>
   </div>
 
@@ -449,7 +449,17 @@
 
     let room = null;
     let myPeerId = null;
-    let actions = null;
+    let busAction = null;
+    let syncAction = null;
+    let msgSeq = 0;
+    const seenMsgIds = new Set();
+
+    function emitBus(type, payload) {
+      if (!busAction || !myPeerId) return;
+      const id = `${myPeerId}:${++msgSeq}:${Date.now()}`;
+      seenMsgIds.add(id);
+      busAction.send({ id, type, from: myPeerId, payload });
+    }
 
     // プレイヤー名とゲーム状態
     let players = {}; // { [peerId]: { name } }
@@ -753,7 +763,7 @@
         scores: scoresObj
       };
       applyRoundStart(payload);
-      actions.roundStart.send(payload);
+      emitBus('roundStart', payload);
     }
 
     function applyRoundStart(payload) {
@@ -785,7 +795,7 @@
     function revealProposal(targetPeerId) {
       if (!state.revealedIds.includes(targetPeerId)) {
         state.revealedIds.push(targetPeerId);
-        actions.reveal.send({ targetPeerId });
+        emitBus('reveal', { targetPeerId });
         renderUI();
       }
     }
@@ -795,7 +805,7 @@
       nextScores[winnerId] = (nextScores[winnerId] || 0) + 1;
       const payload = { winnerId, scores: nextScores };
       applyWinner(payload);
-      actions.winner.send(payload);
+      emitBus('winner', payload);
     }
 
     function applyWinner(payload) {
@@ -833,55 +843,78 @@
 
       room = joinRoom({
         appId: 'tattaima-propose-online-v1',
-        identity: 'none',
-        turnConfig: [
-          {
-            urls: 'turn:openrelay.metered.ca:80',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          },
-          {
-            urls: 'turn:openrelay.metered.ca:443',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          },
-          {
-            urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          }
-        ]
+        identity: 'none'
       }, roomId);
       const self = await room.getSelf();
       myPeerId = self.peerId;
       players[myPeerId] = { name: myName };
       connStatus.textContent = `入室中 (${roomId})`;
 
-      const hello = room.makeAction('hello');
-      const roundStart = room.makeAction('roundStart');
-      const submit = room.makeAction('submit');
-      const phaseReveal = room.makeAction('phaseReveal');
-      const reveal = room.makeAction('reveal');
-      const winner = room.makeAction('winner');
-      const sync = room.makeAction('sync');
-      const reset = room.makeAction('reset');
-      actions = { hello, roundStart, submit, phaseReveal, reveal, winner, sync, reset };
+      busAction = room.makeAction('bus');
+      syncAction = room.makeAction('sync');
+
+      function handleBusEvent(type, from, payload) {
+        if (type === 'hello') {
+          players[from] = { name: payload.name };
+          renderUI();
+        } else if (type === 'roundStart') {
+          applyRoundStart(payload);
+        } else if (type === 'submit') {
+          state.proposals[from] = payload;
+          addLog(`${getPlayerName(from)} がプロポーズを提出しました`);
+          maybeAutoReveal();
+          renderUI();
+        } else if (type === 'phaseReveal') {
+          if (state.phase === 'writing') {
+            state.phase = 'reveal';
+            renderUI();
+          }
+        } else if (type === 'reveal') {
+          if (!state.revealedIds.includes(payload.targetPeerId)) {
+            state.revealedIds.push(payload.targetPeerId);
+          }
+          addLog(`${getPlayerName(payload.targetPeerId)} のプロポーズが公開されました！`);
+          renderUI();
+        } else if (type === 'winner') {
+          applyWinner(payload);
+        } else if (type === 'reset') {
+          state = {
+            phase: 'lobby',
+            round: 0,
+            judgeId: null,
+            scores: {},
+            hands: {},
+            proposals: {},
+            revealedIds: [],
+            winnerId: null
+          };
+          addLog('ロビーに戻りました');
+          renderUI();
+        }
+      }
+
+      busAction.onMessage((envelope) => {
+        if (!envelope || !envelope.id || seenMsgIds.has(envelope.id)) return;
+        seenMsgIds.add(envelope.id);
+        handleBusEvent(envelope.type, envelope.from, envelope.payload);
+        // 他の人にも中継して、直接繋がれていない人にも確実に届ける
+        busAction.send(envelope);
+      });
 
       room.onPeerJoin(({ peerId }) => {
         if (!players[peerId]) {
           players[peerId] = { name: `ゲスト(${peerId.slice(0, 4)})` };
         }
-        hello.send({ name: nameInput.value.trim() || myName }, { target: peerId });
+        // 自分の名前を全員に中継つきで通知
+        emitBus('hello', { name: nameInput.value.trim() || myName });
 
-        // すでにゲーム中なら親（または最初の参加者）が今の状態を共有
+        // すでにゲーム中なら今の状態を共有（作成中なら手札も配る）
         if (state.phase !== 'lobby') {
           if (myPeerId === state.judgeId && state.phase === 'writing' && !state.hands[peerId]) {
             const pool = shuffle(WORD_POOL);
             state.hands[peerId] = pool.slice(0, 6);
-            sync.send({ state, players });
-          } else {
-            sync.send({ state, players }, { target: peerId });
           }
+          syncAction.send({ state, players }, { target: peerId });
         }
         addLog(`友達が参加しました (${peerId.slice(0, 6)}...)`);
         renderUI();
@@ -898,53 +931,10 @@
         addLog(`接続エラー: ${err.code} (${err.message})`);
       });
 
-      hello.onMessage((data, { peerId }) => {
-        players[peerId] = { name: data.name };
-        if (myPeerId === state.judgeId) {
-          sync.send({ state, players });
-        }
-        renderUI();
-      });
-
-      roundStart.onMessage((payload) => {
-        applyRoundStart(payload);
-      });
-
-      submit.onMessage((data, { peerId }) => {
-        state.proposals[peerId] = data;
-        addLog(`${getPlayerName(peerId)} がプロポーズを提出しました`);
-        maybeAutoReveal();
-        // 親が中継して全員（直接繋がれていない人にも）状態を同期する
-        if (myPeerId === state.judgeId) {
-          sync.send({ state, players });
-        }
-        renderUI();
-      });
-
-      phaseReveal.onMessage(() => {
-        if (state.phase === 'writing') {
-          state.phase = 'reveal';
-          renderUI();
-        }
-      });
-
-      reveal.onMessage(({ targetPeerId }) => {
-        if (!state.revealedIds.includes(targetPeerId)) {
-          state.revealedIds.push(targetPeerId);
-        }
-        addLog(`${getPlayerName(targetPeerId)} のプロポーズが公開されました！`);
-        renderUI();
-      });
-
-      winner.onMessage((payload) => {
-        applyWinner(payload);
-      });
-
-      sync.onMessage((data) => {
+      syncAction.onMessage((data) => {
         if (data.players) {
           for (const [pid, info] of Object.entries(data.players)) {
             if (pid === myPeerId) continue;
-            // すでに本名が分かっている場合はゲスト名で上書きしない
             if (!players[pid] || !info.name.startsWith('ゲスト(')) {
               players[pid] = info;
             }
@@ -962,21 +952,6 @@
             addLog('進行中のゲームに同期しました');
           }
         }
-        renderUI();
-      });
-
-      reset.onMessage(() => {
-        state = {
-          phase: 'lobby',
-          round: 0,
-          judgeId: null,
-          scores: {},
-          hands: {},
-          proposals: {},
-          revealedIds: [],
-          winnerId: null
-        };
-        addLog('ロビーに戻りました');
         renderUI();
       });
 
@@ -1016,7 +991,7 @@
       const payload = { cards: selectedCards.map(c => c.text), text };
       hasSubmitted = true;
       state.proposals[myPeerId] = payload;
-      actions.submit.send(payload);
+      emitBus('submit', payload);
       addLog('プロポーズを提出しました！');
       maybeAutoReveal();
       renderUI();
@@ -1024,7 +999,7 @@
 
     forceRevealBtn.addEventListener('click', () => {
       state.phase = 'reveal';
-      actions.phaseReveal.send(true);
+      emitBus('phaseReveal', true);
       renderUI();
     });
 
@@ -1047,7 +1022,7 @@
         revealedIds: [],
         winnerId: null
       };
-      actions.reset.send(true);
+      emitBus('reset', true);
       renderUI();
     });
 
