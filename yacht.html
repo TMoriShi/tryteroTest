@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ヨット - アソビ大全</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #fbbf24;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 14px 12px 40px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container { width: 100%; max-width: 600px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    a.back { color: #93c5fd; text-decoration: none; font-size: 14px; font-weight: 700; }
+    h1 { margin: 0 0 12px; font-size: 22px; text-align: center; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input[type="text"] {
+      flex: 1;
+      min-width: 110px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 16px;
+    }
+    button {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: none;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.green { background: #059669; }
+    button.gold { background: #d97706; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .chip.active-turn {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.14);
+    }
+    .status-banner {
+      text-align: center;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 10px;
+      border-radius: 10px;
+      background: #0f172a;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+    }
+    .dice-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .die {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      background: #f8fafc;
+      color: #0f172a;
+      border: 3px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .die.held {
+      border-color: var(--gold);
+      background: #fef9c3;
+      transform: translateY(-5px);
+    }
+    .die.held::after {
+      content: '🔒';
+      position: absolute;
+      top: -9px;
+      right: -7px;
+      font-size: 13px;
+    }
+    .die.empty {
+      background: #0f172a;
+      color: #475569;
+      border-color: #334155;
+      cursor: default;
+      font-size: 20px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: center;
+    }
+    th {
+      background: #0f172a;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    td.cat-name {
+      text-align: left;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.45);
+    }
+    td.preview-cell {
+      background: rgba(37, 99, 235, 0.22);
+      color: #93c5fd;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    td.preview-cell:hover {
+      background: rgba(37, 99, 235, 0.4);
+    }
+    td.filled-cell {
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    tr.summary-row td {
+      background: #0f172a;
+      font-weight: 800;
+      color: var(--gold);
+    }
+    .log {
+      font-size: 12px;
+      color: var(--muted);
+      background: #0b1120;
+      padding: 8px 10px;
+      border-radius: 8px;
+      height: 70px;
+      overflow-y: auto;
+      margin-top: 10px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <a class="back" href="./index.html">← アソビ大全へ戻る</a>
+      <span id="roomStateBadge" style="font-size: 12px; color: var(--muted);">未接続</span>
+    </div>
+    <h1>🎲 ヨット（2〜4人）</h1>
+
+    <div class="panel">
+      <div class="row">
+        <input type="text" id="nameInput" placeholder="名前" maxlength="12">
+        <input type="text" id="roomInput" placeholder="合言葉" value="yacht-room">
+        <button id="joinBtn">入室</button>
+      </div>
+      <div class="chips" id="playerChips"></div>
+      <div id="startRow" class="row hidden" style="margin-top: 10px;">
+        <button id="startBtn" class="green" style="width: 100%;">🎲 ゲーム開始！</button>
+      </div>
+    </div>
+
+    <div id="gamePanel" class="panel hidden">
+      <div class="status-banner" id="turnBanner"></div>
+
+      <div class="dice-row" id="diceRow"></div>
+
+      <div class="row" style="margin-bottom: 12px;">
+        <button id="rollBtn" class="gold" style="width: 100%;">🎲 サイコロを振る</button>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table id="scoreTable"></table>
+      </div>
+
+      <div id="rematchRow" class="row hidden" style="margin-top: 12px;">
+        <button id="rematchBtn" class="green" style="width: 100%;">🔄 もう1回遊ぶ！</button>
+      </div>
+    </div>
+
+    <div class="log" id="logBox"></div>
+    <footer style="margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted);">
+      最終更新: 2026-12-13 22:58
+    </footer>
+  </div>
+
+  <script type="module">
+    import { createP2PClient } from './p2p.js';
+
+    const DIE_FACES = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+    const CATEGORIES = [
+      { id: 'ones', name: 'エース (1)', upper: true },
+      { id: 'twos', name: 'デュース (2)', upper: true },
+      { id: 'threes', name: 'トレイ (3)', upper: true },
+      { id: 'fours', name: 'フォー (4)', upper: true },
+      { id: 'fives', name: 'ファイブ (5)', upper: true },
+      { id: 'sixes', name: 'シックス (6)', upper: true },
+      { id: 'choice', name: 'チョイス', upper: false },
+      { id: 'fourKind', name: 'フォーダイス', upper: false },
+      { id: 'fullHouse', name: 'フルハウス', upper: false },
+      { id: 'sStraight', name: 'S.ストレート (15)', upper: false },
+      { id: 'bStraight', name: 'B.ストレート (30)', upper: false },
+      { id: 'yacht', name: 'ヨット (50)', upper: false }
+    ];
+
+    const nameInput = document.getElementById('nameInput');
+    const roomInput = document.getElementById('roomInput');
+    const joinBtn = document.getElementById('joinBtn');
+    const roomStateBadge = document.getElementById('roomStateBadge');
+    const playerChips = document.getElementById('playerChips');
+    const startRow = document.getElementById('startRow');
+    const startBtn = document.getElementById('startBtn');
+    const gamePanel = document.getElementById('gamePanel');
+    const turnBanner = document.getElementById('turnBanner');
+    const diceRow = document.getElementById('diceRow');
+    const rollBtn = document.getElementById('rollBtn');
+    const scoreTable = document.getElementById('scoreTable');
+    const rematchRow = document.getElementById('rematchRow');
+    const rematchBtn = document.getElementById('rematchBtn');
+    const logBox = document.getElementById('logBox');
+
+    nameInput.value = sessionStorage.getItem('asobi_name') || `プレイヤー${Math.floor(10 + Math.random() * 90)}`;
+
+    let game = {
+      started: false,
+      order: [],
+      turnIdx: 0,
+      rollsLeft: 3,
+      dice: [0, 0, 0, 0, 0],
+      held: [false, false, false, false, false],
+      scores: {}, // { [pid]: { ones: number|null, ... } }
+      finished: false
+    };
+
+    function addLog(msg) {
+      const div = document.createElement('div');
+      const time = new Date().toLocaleTimeString('ja-JP', { hour12: false });
+      div.textContent = `[${time}] ${msg}`;
+      logBox.prepend(div);
+    }
+
+    function calcCategoryScore(catId, dice) {
+      if (dice.some(d => d === 0)) return 0;
+      const sum = dice.reduce((a, b) => a + b, 0);
+      const counts = [0, 0, 0, 0, 0, 0, 0];
+      dice.forEach(d => counts[d]++);
+
+      switch (catId) {
+        case 'ones': return counts[1] * 1;
+        case 'twos': return counts[2] * 2;
+        case 'threes': return counts[3] * 3;
+        case 'fours': return counts[4] * 4;
+        case 'fives': return counts[5] * 5;
+        case 'sixes': return counts[6] * 6;
+        case 'choice': return sum;
+        case 'fourKind': return counts.some(c => c >= 4) ? sum : 0;
+        case 'fullHouse': {
+          const vals = counts.filter(c => c > 0);
+          return (vals.length === 2 && vals.includes(3) && vals.includes(2)) || vals.includes(5) ? sum : 0;
+        }
+        case 'sStraight': {
+          const has = n => counts[n] > 0;
+          const ok = (has(1)&&has(2)&&has(3)&&has(4)) || (has(2)&&has(3)&&has(4)&&has(5)) || (has(3)&&has(4)&&has(5)&&has(6));
+          return ok ? 15 : 0;
+        }
+        case 'bStraight': {
+          const has = n => counts[n] > 0;
+          const ok = (has(1)&&has(2)&&has(3)&&has(4)&&has(5)) || (has(2)&&has(3)&&has(4)&&has(5)&&has(6));
+          return ok ? 30 : 0;
+        }
+        case 'yacht': return counts.some(c => c === 5) ? 50 : 0;
+        default: return 0;
+      }
+    }
+
+    function getPlayerTotals(pid) {
+      const s = game.scores[pid] || {};
+      let upper = 0, lower = 0;
+      for (const c of CATEGORIES) {
+        const v = s[c.id];
+        if (typeof v === 'number') {
+          if (c.upper) upper += v;
+          else lower += v;
+        }
+      }
+      const bonus = upper >= 63 ? 35 : 0;
+      return { upper, bonus, total: upper + bonus + lower };
+    }
+
+    const p2p = createP2PClient({
+      appId: 'asobi-yacht-v1',
+      onLog: addLog,
+      onPlayersChange: renderAll,
+      onSyncRequest: () => (game.started ? { game } : null),
+      onSyncReceive: (data) => {
+        if (data.game && !game.started) {
+          game = data.game;
+          addLog('進行中のゲームに同期しました');
+          renderAll();
+        }
+      },
+      onEvent: (type, from, payload) => {
+        if (type === 'start') {
+          game = payload;
+          addLog('ヨット開始！');
+          renderAll();
+        } else if (type === 'roll') {
+          game.dice = payload.dice;
+          game.rollsLeft = payload.rollsLeft;
+          renderAll();
+        } else if (type === 'hold') {
+          game.held = payload.held;
+          renderAll();
+        } else if (type === 'score') {
+          applyScore(from, payload.catId, payload.val, false);
+        }
+      }
+    });
+
+    function applyScore(pid, catId, val, emit) {
+      game.scores[pid][catId] = val;
+      const catName = CATEGORIES.find(c => c.id === catId)?.name || catId;
+      addLog(`${p2p.getPlayerName(pid)} が「${catName}」に ${val}点 を記録！`);
+      if (emit) p2p.emit('score', { catId, val });
+
+      const allDone = game.order.every(id => CATEGORIES.every(c => typeof game.scores[id][c.id] === 'number'));
+      if (allDone) {
+        game.finished = true;
+        addLog('全12ラウンド終了！');
+      } else {
+        game.turnIdx = (game.turnIdx + 1) % game.order.length;
+        game.rollsLeft = 3;
+        game.dice = [0, 0, 0, 0, 0];
+        game.held = [false, false, false, false, false];
+      }
+      renderAll();
+    }
+
+    function renderAll() {
+      const myId = p2p.getMyPeerId();
+      const ids = p2p.getSortedIds();
+      const currentPid = game.started && !game.finished ? game.order[game.turnIdx] : null;
+
+      playerChips.innerHTML = '';
+      for (const pid of ids) {
+        const chip = document.createElement('span');
+        chip.className = 'chip' + (pid === currentPid ? ' active-turn' : '');
+        const total = game.started ? ` [${getPlayerTotals(pid).total}点]` : '';
+        chip.textContent = `${pid === currentPid ? '👉 ' : ''}${p2p.getPlayerName(pid)}${pid === myId ? ' (あなた)' : ''}${total}`;
+        if (pid !== myId) {
+          const x = document.createElement('button');
+          x.textContent = '×';
+          x.style.cssText = 'padding:0 5px;font-size:11px;background:#334155;';
+          x.onclick = () => p2p.removePlayer(pid);
+          chip.appendChild(x);
+        }
+        playerChips.appendChild(chip);
+      }
+
+      if (!myId) {
+        startRow.classList.add('hidden');
+        gamePanel.classList.add('hidden');
+        return;
+      }
+
+      startRow.classList.toggle('hidden', game.started || ids.length < 2);
+      gamePanel.classList.toggle('hidden', !game.started);
+      if (!game.started) return;
+
+      const isMyTurn = !game.finished && currentPid === myId;
+      const hasRolled = game.rollsLeft < 3;
+
+      if (game.finished) {
+        let best = -1, winners = [];
+        for (const pid of game.order) {
+          const t = getPlayerTotals(pid).total;
+          if (t > best) { best = t; winners = [p2p.getPlayerName(pid)]; }
+          else if (t === best) winners.push(p2p.getPlayerName(pid));
+        }
+        turnBanner.textContent = `🏆 優勝: ${winners.join(' & ')} (${best}点)！`;
+      } else {
+        turnBanner.textContent = isMyTurn
+          ? (hasRolled ? '✨ キープするサイコロを選ぶか、下の役をタップ！' : '✨ あなたの番です！サイコロを振ろう')
+          : `🎲 ${p2p.getPlayerName(currentPid)} の番です（残り${game.rollsLeft}回）`;
+      }
+
+      diceRow.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const d = game.dice[i];
+        const el = document.createElement('div');
+        el.className = 'die' + (d === 0 ? ' empty' : game.held[i] ? ' held' : '');
+        el.textContent = d === 0 ? '?' : DIE_FACES[d];
+        if (isMyTurn && hasRolled && game.rollsLeft > 0) {
+          el.onclick = () => {
+            game.held[i] = !game.held[i];
+            p2p.emit('hold', { held: game.held });
+            renderAll();
+          };
+        }
+        diceRow.appendChild(el);
+      }
+
+      rollBtn.disabled = !isMyTurn || game.rollsLeft <= 0;
+      rollBtn.textContent = game.rollsLeft > 0 ? `🎲 サイコロを振る（残り ${game.rollsLeft} 回）` : '役を選んで確定してください';
+      rematchRow.classList.toggle('hidden', !game.finished);
+
+      // スコア表の描画
+      scoreTable.innerHTML = '';
+      const thead = document.createElement('tr');
+      const th0 = document.createElement('th');
+      th0.textContent = '役';
+      thead.appendChild(th0);
+      for (const pid of game.order) {
+        const th = document.createElement('th');
+        th.textContent = p2p.getPlayerName(pid);
+        if (pid === currentPid) th.style.color = '#fbbf24';
+        thead.appendChild(th);
+      }
+      scoreTable.appendChild(thead);
+
+      for (const cat of CATEGORIES) {
+        const tr = document.createElement('tr');
+        const tdName = document.createElement('td');
+        tdName.className = 'cat-name';
+        tdName.textContent = cat.name;
+        tr.appendChild(tdName);
+
+        for (const pid of game.order) {
+          const td = document.createElement('td');
+          const recorded = game.scores[pid]?.[cat.id];
+          if (typeof recorded === 'number') {
+            td.className = 'filled-cell';
+            td.textContent = recorded;
+          } else if (isMyTurn && pid === myId && hasRolled) {
+            const val = calcCategoryScore(cat.id, game.dice);
+            td.className = 'preview-cell';
+            td.textContent = `+${val}`;
+            td.onclick = () => applyScore(myId, cat.id, val, true);
+          } else {
+            td.textContent = '-';
+            td.style.color = '#475569';
+          }
+          tr.appendChild(td);
+        }
+        scoreTable.appendChild(tr);
+
+        if (cat.id === 'sixes') {
+          const bonusTr = document.createElement('tr');
+          bonusTr.className = 'summary-row';
+          const bName = document.createElement('td');
+          bName.className = 'cat-name';
+          bName.textContent = '上段ボーナス (63点以上で+35)';
+          bonusTr.appendChild(bName);
+          for (const pid of game.order) {
+            const td = document.createElement('td');
+            const { upper, bonus } = getPlayerTotals(pid);
+            td.textContent = bonus > 0 ? `+35 (${upper})` : `${upper}/63`;
+            bonusTr.appendChild(td);
+          }
+          scoreTable.appendChild(bonusTr);
+        }
+      }
+
+      const totalTr = document.createElement('tr');
+      totalTr.className = 'summary-row';
+      const tName = document.createElement('td');
+      tName.className = 'cat-name';
+      tName.textContent = '合計';
+      totalTr.appendChild(tName);
+      for (const pid of game.order) {
+        const td = document.createElement('td');
+        td.textContent = getPlayerTotals(pid).total;
+        totalTr.appendChild(td);
+      }
+      scoreTable.appendChild(totalTr);
+    }
+
+    function startNewGame() {
+      const ids = p2p.getSortedIds().slice(0, 4);
+      if (ids.length < 2) return;
+      const scores = {};
+      ids.forEach(id => { scores[id] = {}; });
+      game = {
+        started: true,
+        order: ids,
+        turnIdx: 0,
+        rollsLeft: 3,
+        dice: [0, 0, 0, 0, 0],
+        held: [false, false, false, false, false],
+        scores,
+        finished: false
+      };
+      p2p.emit('start', game);
+      addLog('ヨット開始！');
+      renderAll();
+    }
+
+    rollBtn.onclick = () => {
+      if (game.rollsLeft <= 0) return;
+      for (let i = 0; i < 5; i++) {
+        if (!game.held[i] || game.dice[i] === 0) {
+          game.dice[i] = Math.floor(1 + Math.random() * 6);
+        }
+      }
+      game.rollsLeft -= 1;
+      p2p.emit('roll', { dice: game.dice, rollsLeft: game.rollsLeft });
+      renderAll();
+    };
+
+    joinBtn.onclick = async () => {
+      const roomId = roomInput.value.trim();
+      const name = nameInput.value.trim() || 'プレイヤー';
+      if (!roomId) return alert('合言葉を入力してください');
+      sessionStorage.setItem('asobi_name', name);
+      roomStateBadge.textContent = `入室中: ${roomId}`;
+      await p2p.join(roomId, name);
+      addLog(`部屋「${roomId}」に入室しました`);
+      renderAll();
+    };
+
+    startBtn.onclick = startNewGame;
+    rematchBtn.onclick = startNewGame;
+
+    renderAll();
+  </script>
+</body>
+</html>
