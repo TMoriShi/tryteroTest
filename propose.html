@@ -410,7 +410,7 @@
       <div class="log" id="logBox" style="height: 160px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.5;"></div>
     </div>
     <footer style="margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted);">
-      最終更新: 2026-12-13 22:23
+      最終更新: 2026-12-13 22:26
     </footer>
   </div>
 
@@ -763,10 +763,12 @@
 
       if (state.phase === 'reveal') {
         revealBanner.textContent = isJudge
-          ? '👀 プロポーズを1つずつめくって、一番グッときた人を選ぼう！'
+          ? '👀 プロポーズを1つずつめくって、結婚する人（またはお断り）を選ぼう！'
           : `💓 ${getPlayerName(state.judgeId)} さんがプロポーズをめくっています...`;
+      } else if (state.winnerId) {
+        revealBanner.textContent = `🎉 ${getPlayerName(state.winnerId)} さんのプロポーズで結婚成立！（${getPlayerName(state.judgeId)} & ${getPlayerName(state.winnerId)} 💍+1）`;
       } else {
-        revealBanner.textContent = `🎉 ${getPlayerName(state.winnerId)} さんのプロポーズが選ばれました！💍+1`;
+        revealBanner.textContent = '💔 今回は誰とも結婚しませんでした（得点なし）';
       }
 
       proposalCardsContainer.innerHTML = '';
@@ -822,6 +824,15 @@
         }
 
         proposalCardsContainer.appendChild(card);
+      }
+
+      if (state.phase === 'reveal' && isJudge) {
+        const rejectBtn = document.createElement('button');
+        rejectBtn.className = 'secondary';
+        rejectBtn.textContent = '💔 今回は誰とも結婚しない（お断り）';
+        rejectBtn.style.width = '100%';
+        rejectBtn.addEventListener('click', () => chooseWinner(null));
+        proposalCardsContainer.appendChild(rejectBtn);
       }
 
       if (state.phase === 'result') {
@@ -947,7 +958,12 @@
 
     function chooseWinner(winnerId) {
       const nextScores = { ...state.scores };
-      nextScores[winnerId] = (nextScores[winnerId] || 0) + 1;
+      if (winnerId) {
+        nextScores[winnerId] = (nextScores[winnerId] || 0) + 1;
+        if (state.judgeId && state.judgeId !== winnerId) {
+          nextScores[state.judgeId] = (nextScores[state.judgeId] || 0) + 1;
+        }
+      }
       const payload = { winnerId, scores: nextScores };
       applyWinner(payload);
       emitBus('winner', payload);
@@ -957,11 +973,15 @@
       state.phase = 'result';
       state.winnerId = payload.winnerId;
       state.scores = payload.scores;
-      const winText = state.proposals[payload.winnerId]?.text || '';
-      const msg = winText
-        ? `💍 ${getPlayerName(payload.winnerId)} さんの「${winText}」が選ばれました！`
-        : `💍 ${getPlayerName(payload.winnerId)} さんが選ばれました！`;
-      addLog(msg, { color: '#fbbf24', bold: true, winner: true });
+      if (payload.winnerId) {
+        const winText = state.proposals[payload.winnerId]?.text || '';
+        const msg = winText
+          ? `💍 ${getPlayerName(payload.winnerId)} さんの「${winText}」で結婚成立！（親: ${getPlayerName(state.judgeId)} & ${getPlayerName(payload.winnerId)} +1）`
+          : `💍 ${getPlayerName(payload.winnerId)} さんと結婚成立！`;
+        addLog(msg, { color: '#fbbf24', bold: true, winner: true });
+      } else {
+        addLog('💔 今回は誰とも結婚しませんでした', { color: '#f87171' });
+      }
       renderUI();
     }
 
