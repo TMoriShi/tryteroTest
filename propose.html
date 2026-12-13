@@ -381,7 +381,7 @@
 
     <div class="log" id="logBox"></div>
     <footer style="margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted);">
-      最終更新: 2026-12-13 21:05
+      最終更新: 2026-12-13 21:13
     </footer>
   </div>
 
@@ -873,9 +873,15 @@
         }
         hello.send({ name: nameInput.value.trim() || myName }, { target: peerId });
 
-        // すでにゲーム中なら今の状態を共有
+        // すでにゲーム中なら親（または最初の参加者）が今の状態を共有
         if (state.phase !== 'lobby') {
-          sync.send({ state, players }, { target: peerId });
+          if (myPeerId === state.judgeId && state.phase === 'writing' && !state.hands[peerId]) {
+            const pool = shuffle(WORD_POOL);
+            state.hands[peerId] = pool.slice(0, 6);
+            sync.send({ state, players });
+          } else {
+            sync.send({ state, players }, { target: peerId });
+          }
         }
         addLog(`友達が参加しました (${peerId.slice(0, 6)}...)`);
         renderUI();
@@ -894,6 +900,9 @@
 
       hello.onMessage((data, { peerId }) => {
         players[peerId] = { name: data.name };
+        if (myPeerId === state.judgeId) {
+          sync.send({ state, players });
+        }
         renderUI();
       });
 
@@ -905,6 +914,10 @@
         state.proposals[peerId] = data;
         addLog(`${getPlayerName(peerId)} がプロポーズを提出しました`);
         maybeAutoReveal();
+        // 親が中継して全員（直接繋がれていない人にも）状態を同期する
+        if (myPeerId === state.judgeId) {
+          sync.send({ state, players });
+        }
         renderUI();
       });
 
@@ -930,12 +943,24 @@
       sync.onMessage((data) => {
         if (data.players) {
           for (const [pid, info] of Object.entries(data.players)) {
-            if (pid !== myPeerId) players[pid] = info;
+            if (pid === myPeerId) continue;
+            // すでに本名が分かっている場合はゲスト名で上書きしない
+            if (!players[pid] || !info.name.startsWith('ゲスト(')) {
+              players[pid] = info;
+            }
           }
         }
-        if (state.phase === 'lobby' && data.state && data.state.phase !== 'lobby') {
+        if (data.state && data.state.phase !== 'lobby' && data.state.round >= state.round) {
+          const wasLobby = state.phase === 'lobby';
+          const isNewRound = data.state.round > state.round;
           state = data.state;
-          addLog('進行中のゲームに同期しました');
+          if (isNewRound) {
+            selectedCards = [];
+            hasSubmitted = Boolean(state.proposals[myPeerId]);
+          }
+          if (wasLobby) {
+            addLog('進行中のゲームに同期しました');
+          }
         }
         renderUI();
       });
