@@ -398,7 +398,7 @@
     <div class="panel" style="padding: 10px 12px;">
       <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
         <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer;">
-          <input type="checkbox" id="verboseLogToggle" checked>
+          <input type="checkbox" id="verboseLogToggle">
           詳細ログを表示
         </label>
         <div class="row" style="gap: 6px;">
@@ -409,7 +409,7 @@
       <div class="log" id="logBox" style="height: 160px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.5;"></div>
     </div>
     <footer style="margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted);">
-      最終更新: 2026-12-13 22:02
+      最終更新: 2026-12-13 22:08
     </footer>
   </div>
 
@@ -537,13 +537,19 @@
     let selectedCards = []; // { id, text, isBasic }
     let hasSubmitted = false;
 
-    function addLog(msg, isDebug = false) {
+    function addLog(msg, opts = false) {
+      const isDebug = typeof opts === 'boolean' ? opts : Boolean(opts.isDebug);
       if (isDebug && !verboseLogToggle.checked) return;
       const div = document.createElement('div');
       const now = new Date();
       const time = now.toLocaleTimeString('ja-JP', { hour12: false }) + '.' + String(now.getMilliseconds()).padStart(3, '0');
       div.textContent = `[${time}] ${msg}`;
-      if (isDebug) div.style.color = '#7dd3fc';
+      if (isDebug) {
+        div.style.color = '#7dd3fc';
+      } else if (typeof opts === 'object' && opts !== null) {
+        if (opts.color) div.style.color = opts.color;
+        if (opts.bold) div.style.fontWeight = '700';
+      }
       logBox.prepend(div);
     }
 
@@ -931,7 +937,11 @@
       state.phase = 'result';
       state.winnerId = payload.winnerId;
       state.scores = payload.scores;
-      addLog(`💍 ${getPlayerName(payload.winnerId)} さんが選ばれました！`);
+      const winText = state.proposals[payload.winnerId]?.text || '';
+      const msg = winText
+        ? `💍 ${getPlayerName(payload.winnerId)} さんの「${winText}」が選ばれました！`
+        : `💍 ${getPlayerName(payload.winnerId)} さんが選ばれました！`;
+      addLog(msg, { color: '#fbbf24', bold: true });
       renderUI();
     }
 
